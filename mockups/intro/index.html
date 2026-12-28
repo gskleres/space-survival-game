@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voidflight intro</title>
+<meta name="claude:search" content="Opening cutscene and main menu for Voidflight, a pixel art space survival game. Three animated parallax scenes play by themselves: a burning space station falling toward a purple planet, a view through an escape pod window, and a yellow capsule on a rocky, hazy world. Story text fades in line by line. It ends on a dusk title screen with the pod close up and Survive and Replay buttons; Replay restarts the intro.">
+<style>
+@font-face{font-family:"Jersey 15";src:url(art/jersey15.woff2) format("woff2");font-weight:400;font-display:block}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#stage{position:fixed;inset:0;overflow:hidden;background:#000}
+canvas{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}
+.t{position:absolute;margin:0;color:#fdf3dc;font:400 var(--fs)/1.12 "Jersey 15","Courier New",monospace;font-variant-ligatures:none;letter-spacing:.02em;text-wrap:balance;
+ --o:var(--px);text-shadow:var(--o) 0 #0a0610,calc(-1*var(--o)) 0 #0a0610,0 var(--o) #0a0610,0 calc(-1*var(--o)) #0a0610,var(--o) var(--o) #0a0610,calc(-1*var(--o)) var(--o) #0a0610,var(--o) calc(-1*var(--o)) #0a0610,calc(-1*var(--o)) calc(-1*var(--o)) #0a0610,0 calc(2*var(--o)) #0a0610}
+.t span{opacity:0}
+#fade{position:absolute;inset:0;background:#000;pointer-events:none}
+#menu{position:absolute;display:flex;gap:calc(5*var(--art));opacity:0;visibility:hidden}
+#menu button{--b:var(--art);font:400 var(--fs)/1 "Jersey 15","Courier New",monospace;letter-spacing:.03em;color:#f3d9ff;background:#1c0b33;border:0;border-radius:0;margin:var(--b);
+ min-width:calc(var(--fs)*4.6);min-height:max(44px,calc(var(--fs)*1.5));padding:0 .6em .08em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+ box-shadow:0 calc(-1*var(--b)) #a24cf0,0 var(--b) #5a1f9c,calc(-1*var(--b)) 0 #a24cf0,var(--b) 0 #5a1f9c}
+#menu button:focus-visible{outline:0;background:#b44dff;color:#16062a;box-shadow:0 calc(-1*var(--b)) #fae2ff,0 var(--b) #fae2ff,calc(-1*var(--b)) 0 #fae2ff,var(--b) 0 #fae2ff}
+@media(hover:hover){#menu button:hover{background:#b44dff;color:#16062a;box-shadow:0 calc(-1*var(--b)) #fae2ff,0 var(--b) #7a22cc,calc(-1*var(--b)) 0 #fae2ff,var(--b) 0 #7a22cc}}
+#menu button:active{background:#7a22cc;color:#fff;transform:translateY(var(--b));box-shadow:0 calc(-1*var(--b)) #3a0f78,0 var(--b) #c98aff,calc(-1*var(--b)) 0 #3a0f78,var(--b) 0 #c98aff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" aria-hidden="true"></canvas><div id="text"></div><h1 class="sr">Voidflight</h1><div id="fade"></div><div id="menu"><button type="button" id="survive">Survive</button><button type="button" id="replay">Replay</button></div></div>
+<script src="intro.js"></script>
+</body>
+</html>

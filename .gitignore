@@ -1,0 +1,6 @@
+build/
+art-generator/raw/
+art-generator/art
+art-generator/roomgen
+__pycache__/
+.DS_Store
