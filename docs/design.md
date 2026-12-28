@@ -1,6 +1,6 @@
 # Design so far
 
-Everything here came from the owner unless it says otherwise. They call most of it working ideas rather than final decisions. Last updated 28 December 2026.
+Treat everything here as the owner's working idea unless it is marked **Decided** or **Claude's placeholder**. Only the owner can make something Decided. Last updated 28 December 2026.
 
 ## The game
 
@@ -90,8 +90,9 @@ This is one of many possible main screens. They will all have a similar if not i
 - **Communications log** shows the day, then everything that happened: "I rested for 4 hours." "I used a med kit." "I became Hungry." are the owner's samples.
 - **Stasis pod** has two instant states: open and empty, or closed with someone inside behind dark blue, blurry glass. Clicking switches them for now.
 - Other pop-ups open below the monitor and are empty.
-- Every number shown is made up. They start from `game/data/stats.csv`.
-- A number of 100 or more uses thinner digits so it fits. Claude's choice; the owner hasn't reviewed it.
+- **Claude's placeholder:** every starting number, and the maximums of 100 (stats and ship status) and 999 (day). They are in `game/data/stats.csv`.
+- Ship status gets very tight on wide screens at day 999 with fuel at 100.
+- A number of 100 or more uses thinner digits so it fits. Claude's choice; the owner tested 0.1 and liked it, but didn't mention the digits.
 - **Test panel:** a tool for the owner, not part of the finished game. A small Test button in the lower right corner opens a list of every number, and changes show right away. It leaves the displays uncovered.
 
 ## Technology
