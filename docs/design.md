@@ -73,7 +73,8 @@ Still images that may move in a direction, optionally in parallax layers, with t
 ### The main menu
 
 - Dusk, looking up from close to the pod, which is damaged and askew on a jagged rock. "Medusa V Escape Pod 23" is written on it. The wreck burns in the distance and VOIDFLIGHT is in the sky in bright purple.
-- Fades in over 1.2 seconds, waits 1.8, then Survive and Replay fade in. Replay restarts the intro. Survive does nothing yet.
+- Fades in over 1.2 seconds, waits 1.8, then Survive and Replay fade in. Replay restarts the intro. Survive fades to black and opens the main screen.
+- The version number is small, in the upper right corner, and appears with the buttons.
 
 ## The main screen
 
@@ -89,12 +90,15 @@ This is one of many possible main screens. They will all have a similar if not i
 - **Communications log** shows the day, then everything that happened: "I rested for 4 hours." "I used a med kit." "I became Hungry." are the owner's samples.
 - **Stasis pod** has two instant states: open and empty, or closed with someone inside behind dark blue, blurry glass. Clicking switches them for now.
 - Other pop-ups open below the monitor and are empty.
-- Every number shown is made up.
+- Every number shown is made up. They start from `game/data/stats.csv`.
+- A number of 100 or more uses thinner digits so it fits. Claude's choice; the owner hasn't reviewed it.
+- **Test panel:** a tool for the owner, not part of the finished game. A small Test button in the lower right corner opens a list of every number, and changes show right away. It leaves the displays uncovered.
 
 ## Technology
 
 - JavaScript in the browser. Steam is the primary platform in the long run, through a desktop wrapper such as Electron, with a browser version if possible. Godot was considered and not chosen.
 - The desktop version is a later goal. For now, all work happens in Claude.
+- Numbers are in CSV files and text is in YAML files. The owner chose YAML over JSON on Claude's suggestion.
 - The owner wants to be able to edit every data file themselves, offline, without Claude.
 - Steam asks developers to disclose AI-made content that players see, which covers the current art. Check the current rules before release.
 

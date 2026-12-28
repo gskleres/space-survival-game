@@ -1,18 +1,15 @@
 # Patches
 
-## 0.1 (being planned, not started)
+## 0.1 (built 28 December 2026, waiting for the owner to test)
 
-The owner has not said they're done adding to it. So far:
+- The intro, main menu and main screen are one game. Survive fades to black and opens the main screen.
+- Numbers are in CSV files and text is in YAML files, in `game/data/`.
+- A mistake in a data file shows a page naming the file and line instead of starting the game.
+- A test panel, opened with the Test button in the lower right corner of the main screen, changes the stats, stockpiles, ship status and day while playing. Reset puts back the numbers from the data file. It can be removed before release.
+- The version number is in the upper right corner of the main menu.
+- Playable on the phone through a private page. The link is in `README.md`.
 
-- Join the intro, main menu and main screen into one game
-- The Survive button opens the main screen
-- Move numbers and text into data files: spreadsheets (CSV) for numbers, structured text (JSON or YAML, not chosen) for events and text
-- Clear error messages for mistakes in the data, naming the file and line
-- A test panel to change stats and the day while playing
-- The version number in a corner of the main menu
-- Playable on the phone through a private page
-
-Not part of 0.1: the desktop version.
+Not part of 0.1: actions, stat formulas and the desktop version.
 
 ## Before 0.1
 
