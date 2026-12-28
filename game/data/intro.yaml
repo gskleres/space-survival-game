@@ -1,0 +1,21 @@
+# The intro's text.
+# "starts" is how many seconds into the scene the text begins to fade in.
+# A ~ is a space that never breaks across two lines.
+# Text with a colon in it needs quotes around it: "Warning: hull breach"
+
+station:
+  - text: A catastrophic failure sends Space Station Medusa~V plummeting to its planet.
+    starts: 1.4
+
+# This scene always has two texts: the first sits under the window, the second in it.
+pod:
+  - text: You barely reach your escape pod.
+    starts: 1.2
+  - text: The others were not so lucky...
+    starts: 3.7
+
+planet:
+  - text: The planet does not support human life.
+    starts: 1.6
+  - text: You must survive and find a way to~escape.
+    starts: 5.6

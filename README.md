@@ -2,36 +2,47 @@
 
 A turn-based, pixel art, roguelike survival game set in an escape pod on a hostile planet. Working title: Voidflight.
 
-Nothing here is a numbered version yet. The two mockups come before 0.1.
+The current version is 0.1. `docs/patches.md` lists what is in it.
 
 | Folder | What it holds |
 |---|---|
 | `docs/` | The design so far, and the patch list |
-| `mockups/intro/` | The opening cutscene and main menu |
-| `mockups/main-screen/` | The main play screen, inside the pod |
+| `game/` | The game |
+| `game/data/` | Its numbers and text, to edit by hand |
+| `mockups/` | The two approved mockups from before 0.1, kept to compare the game against |
 | `art-generator/` | The programs that draw all the art |
+| `tools/` | Packs the game into one page |
 | `tests/` | Checks at phone, tablet and computer sizes |
-| `third-party/` | The license for the Jersey 15 font |
+| `third-party/` | The licenses for the Jersey 15 font and js-yaml, which reads the YAML files |
 
 `CLAUDE.md` holds the owner's workflow and version rules.
 
-## Where to see the mockups
+## Where to play
 
 Private pages, visible only to the owner unless they share them:
 
-- Intro and menu: https://claude.ai/artifact/GyreHVxp8fmHEK572bQqrB
-- Main screen: https://claude.ai/artifact/E3vkqKapQxgRnACwP3xySn
+- **The game: https://claude.ai/artifact/7LgUNN2c74vFMfaiGWZngt**
+- Intro and menu mockup: https://claude.ai/artifact/GyreHVxp8fmHEK572bQqrB
+- Main screen mockup: https://claude.ai/artifact/E3vkqKapQxgRnACwP3xySn
 
 ## Changing text and numbers
 
-Until 0.1 moves them into data files, they sit at the top of the code:
+Everything is in `game/data/`:
 
-- `mockups/intro/intro.js`: the intro's text, and most of its timing
-- `mockups/main-screen/room.js`: the day, log messages, stats and stockpiles
+- `stats.csv`: the name, starting number and maximum of every stat and stockpile, and the day
+- `timing.csv`: how long the parts of the intro and menu take
+- `intro.yaml`: the intro's text, and when each text starts
+- `log.yaml`: what the communications log says at the start
+
+CSV files open in any spreadsheet program; save them as CSV with commas. YAML files open in any text editor. Keep the ids in the first column of the CSV files as they are, because the code looks them up.
+
+To see a change offline, with Python installed: run `python3 -m http.server` in the `game` folder, open http://localhost:8000 and reload after each edit. If a file has a mistake, the game shows the file and line instead of starting. Opening `index.html` directly doesn't work, because browsers block data files that way.
+
+`python3 tools/pack_game.py` packs the game and its data into one file, `build/Voidflight.html`, which opens anywhere. The private page is that file.
 
 ## Redrawing the art
 
-`art-generator/build.sh` redraws everything and replaces the images in `mockups/`. It needs g++ with OpenMP, and Python with Pillow.
+`art-generator/build.sh` redraws everything and replaces the images in `mockups/`, then copies them to `game/art/`. It needs g++ with OpenMP, and Python with Pillow.
 
 - `art.cpp` draws the intro and menu; `room.cpp` draws the main screen and reuses parts of `art.cpp`.
 - Scenes are modeled as 3D shapes, lit, then reduced to a small palette with 4 x 4 ordered dithering.
@@ -42,4 +53,4 @@ Until 0.1 moves them into data files, they sit at the top of the code:
 
 ## Running the checks
 
-`tests/run.sh` packs both pages into single HTML files in `build/` and checks them in Chrome.
+`tests/run.sh` packs the game and both mockups into single HTML files in `build/` and checks the game in Chrome, including that it still looks exactly like the mockups. When the look is changed on purpose, drop that comparison from `tests/game.py`. `tests/run.sh mockups` also runs the older checks of the mockups themselves.
