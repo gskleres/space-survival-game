@@ -1,6 +1,8 @@
 # Patches
 
-## 0.1 (built 28 December 2026, waiting for the owner to test)
+## 0.1 (28 December 2026)
+
+The owner's verdict: "This tests great."
 
 - The intro, main menu and main screen are one game. Survive fades to black and opens the main screen.
 - Numbers are in CSV files and text is in YAML files, in `game/data/`.
