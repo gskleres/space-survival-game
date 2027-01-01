@@ -63,12 +63,12 @@ with sync_playwright() as p:
                 r = q.bounding_box(); check(r['height'] >= 44, f"{w}: a button in {what} is only {r['height']} tall")
         # what can be tapped glows in turn on a touch screen, and only lights up on hover with a mouse
         starts = g.evaluate('room.glows()'); order = sorted(starts, key=starts.get); gaps = [starts[q] - starts[o] for o, q in zip(order, order[1:])]
-        check(len(order) == 7 and abs(starts[order[0]] - 1.1) < 1e-6 and all(.0999 < q < .1501 for q in gaps), f'{w}: the glows start at {starts}')
-        got = [round(g.evaluate('([p,t])=>room.glowOf(p,t)', [order[0], 1.1 + t]), 3) for t in (-.1, 0, .25, .5, .75, 1, 2, 2.75, 3, 3.25)]
+        check(len(order) == 7 and abs(starts[order[0]] - 1.1) < 1e-6 and all(.2499 < q < .5001 for q in gaps), f'{w}: the glows start at {starts}')
+        got = [round(g.evaluate('([p,t])=>room.glowOf(p,t)', [order[0], 1.1 + t]), 3) for t in (-.1, 0, .25, .5, .75, 1, 2, 5, 5.25, 5.5)]
         check(got == [0, 0, .75, 1, .25, 0, 0, 0, .75, 1], f'{w}: the first glow goes {got}')
         g.mouse.move(w / 2, 1)
         def frame(t): g.evaluate('t=>room.hold(t,0)', t); return g.evaluate('p=>{const [x,y]=room.where(p),c=document.querySelector("#room canvas"),r=c.getBoundingClientRect();return [...c.getContext("2d").getImageData((x-r.left)*c.width/r.width,(y-r.top)*c.height/r.height,1,1).data]}', 'pod')
-        up = starts['pod'] + .5 + 2.75; lit, dark = frame(up), frame(up + .6); check((lit[0] - dark[0] > 8) == bool(touch), f'{w}: the pod glowing {lit} and not {dark}'); frame(up); g.screenshot(path=f'glow_{w}.png')
+        up = starts['pod'] + .5 + 5; lit, dark = frame(up), frame(up + .6); check((lit[0] - dark[0] > 8) == bool(touch), f'{w}: the pod glowing {lit} and not {dark}'); frame(up); g.screenshot(path=f'glow_{w}.png')
         g.evaluate('room.hold(5,0)'); g.screenshot(path=f'room_{w}.png'); g.evaluate('room.go()')
         check(label('life') == 'Life Support: Oxygen 700' and label('water') == 'Water: 24.0' and label('ship') == 'Ship Status: Time 01:11:58, Power 50', f'{w}: the start is wrong: {label("life")}, {label("water")}, {label("ship")}')
         for k in ['life', 'water', 'ship', 'food', 'aid', 'log']: # info only while asleep
@@ -140,7 +140,7 @@ with sync_playwright() as p:
         for f, a, z, line in [
             ('stats.csv', 'Oxygen,999', 'Oxygen,lots', 2), ('stats.csv', 'power,', 'pwoer,', 5), ('stats.csv', 'id,name', 'id;name', 1), ('stats.csv', 'Water,99.9', 'Water,', 4), ('stats.csv', 'Thirst,4319', '"Thirst,4319', 3), ('stats.csv', 'power,Power', 'water,Power', 5),
             ('difficulty.csv', 'Easy,800', 'Easy,8000', 2), ('difficulty.csv', 'hard,', 'harsh,', 4), ('thirst.csv', 'Thirsty,720', 'Thirsty,300', 4), ('thirst.csv', 'Hydrated,0', 'Hydrated,5', 2), ('rules.csv', 'oxygen_awake,2', 'oxygen_awake,0', 5), ('rules.csv', 'start_hour,11', 'start_hour,40', 3), ('rules.csv', 'action_minutes,1', 'action_minutes,1.5', 14),
-            ('timing.csv', '0.4', '0,4', 3), ('timing.csv', '1.1', '0', 5), ('timing.csv', 'forward,10', 'forward,0', 8), ('timing.csv', 'glow_out,0.5', 'glow_out,0', 10), ('timing.csv', 'max,0.15', 'max,0.05', 13), ('text.yaml', 'I slept for {time}.', 'Warning: slept', 12), ('text.yaml', 'for {time}', 'for {tme}', 12), ('text.yaml', 'sleep: Sleep', 'slep: Sleep', 34), ('text.yaml', 'parts:', 'prts:', 23),
+            ('timing.csv', '0.4', '0,4', 3), ('timing.csv', '1.1', '0', 5), ('timing.csv', 'forward,10', 'forward,0', 8), ('timing.csv', 'glow_out,0.5', 'glow_out,0', 10), ('timing.csv', 'max,0.5', 'max,0.05', 13), ('text.yaml', 'I slept for {time}.', 'Warning: slept', 12), ('text.yaml', 'for {time}', 'for {tme}', 12), ('text.yaml', 'sleep: Sleep', 'slep: Sleep', 34), ('text.yaml', 'parts:', 'prts:', 23),
             ('intro.yaml', 'starts: 3.7', 'starts: soon', 15), ('intro.yaml', '    starts: 5.6', '\tstarts: 5.6', 21), ('intro.yaml', 'starts: 5.6', 'starts: 1', 21), ('intro.yaml', 'planet:', 'plant:', 17), ('intro.yaml', 'A catastrophic', 'Alert: A catastrophic', 7), ('intro.yaml', 'starts: 1.2', 'start: 1.2', 13)]:
             got = broken(f, a, z); ok = any(e['file'] == f and e['line'] == line for e in got); check(ok, f'{f} line {line} was not named: {got}'); print('  ', f, z.strip(), '->', '; '.join(f"{e['file']} line {e['line']}: {e['what']}" for e in got))
         # and what the player sees
