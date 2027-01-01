@@ -35,6 +35,19 @@ with sync_playwright() as p:
         g.add_style_tag(content='#version{visibility:visible!important}'); g.wait_for_timeout(50); g.screenshot(path=f'menu_{w}.png')
         v = rect(g, '#version'); check(g.inner_text('#version') == '0.2' and inside(v, w, h) and v[2] > w - 30 and v[1] < 30, f'{w}: version number {v}')
 
+        # a tap fast forwards one scene 10 times, without speeding up anything that flashes, and can't press a menu button
+        spot = rect(g, '#replay'); x, y = (spot[0] + spot[2]) / 2, (spot[1] + spot[3]) / 2
+        press = lambda: g.touchscreen.tap(x, y) if touch else g.mouse.click(x, y)
+        g.evaluate('intro.seek(0,1);intro.play()'); g.wait_for_timeout(300); s, t, beat, fast = g.evaluate('intro.state()'); check(not fast and abs(t - beat) < 1e-6, f'{w}: the intro is fast before a tap')
+        for n in range(3):
+            press(); g.wait_for_timeout(300); s, t, beat, fast = g.evaluate('intro.state()'); lead = g.evaluate('intro.scenes()[intro.state()[0]].len')
+            check(s == n and fast and t - beat > 1.5 and beat < 2, f'{w}: scene {n} did not fast forward: {s}, {t}, {beat}')
+            if n == 1: g.screenshot(path=f'fast_{w}.png')
+            g.wait_for_function(f'intro.state()[0]=={n + 1}', timeout=(lead / 10 + 2) * 1000); check(not g.evaluate('intro.state()[3]'), f'{w}: the fast forward did not stop after scene {n}')
+        for _ in range(8): press(); g.wait_for_timeout(150)
+        s, t, beat, fast = g.evaluate('intro.state()'); check(s == 3 and not fast and abs(t - beat) < 1e-6, f'{w}: taps on the appearing menu did something: {s}, {t}, {beat}')
+        g.evaluate('intro.seek(3,5)')
+
         # Survive shows the difficulty levels, and one of them opens the main screen with the player asleep
         tap('#survive'); check(inside(rect(g, '#menu'), w, h), f'{w}: the difficulty levels are cut off'); g.screenshot(path=f'levels_{w}.png')
         tap('#back'); check(g.is_visible('#replay'), f'{w}: Back did not go back'); tap('#survive'); tap('[data-level=medium]')
@@ -118,7 +131,7 @@ with sync_playwright() as p:
         for f, a, z, line in [
             ('stats.csv', 'Oxygen,999', 'Oxygen,lots', 2), ('stats.csv', 'power,', 'pwoer,', 5), ('stats.csv', 'id,name', 'id;name', 1), ('stats.csv', 'Water,99.9', 'Water,', 4), ('stats.csv', 'Thirst,4319', '"Thirst,4319', 3), ('stats.csv', 'power,Power', 'water,Power', 5),
             ('difficulty.csv', 'Easy,800', 'Easy,8000', 2), ('difficulty.csv', 'hard,', 'harsh,', 4), ('thirst.csv', 'Thirsty,720', 'Thirsty,300', 4), ('thirst.csv', 'Hydrated,0', 'Hydrated,5', 2), ('rules.csv', 'oxygen_awake,2', 'oxygen_awake,0', 5), ('rules.csv', 'start_hour,11', 'start_hour,40', 3), ('rules.csv', 'action_minutes,1', 'action_minutes,1.5', 14),
-            ('timing.csv', '0.4', '0,4', 3), ('timing.csv', '1.1', '0', 5), ('text.yaml', 'I slept for {time}.', 'Warning: slept', 12), ('text.yaml', 'for {time}', 'for {tme}', 12), ('text.yaml', 'sleep: Sleep', 'slep: Sleep', 34), ('text.yaml', 'parts:', 'prts:', 23),
+            ('timing.csv', '0.4', '0,4', 3), ('timing.csv', '1.1', '0', 5), ('timing.csv', 'forward,10', 'forward,0', 8), ('text.yaml', 'I slept for {time}.', 'Warning: slept', 12), ('text.yaml', 'for {time}', 'for {tme}', 12), ('text.yaml', 'sleep: Sleep', 'slep: Sleep', 34), ('text.yaml', 'parts:', 'prts:', 23),
             ('intro.yaml', 'starts: 3.7', 'starts: soon', 15), ('intro.yaml', '    starts: 5.6', '\tstarts: 5.6', 21), ('intro.yaml', 'starts: 5.6', 'starts: 1', 21), ('intro.yaml', 'planet:', 'plant:', 17), ('intro.yaml', 'A catastrophic', 'Alert: A catastrophic', 7), ('intro.yaml', 'starts: 1.2', 'start: 1.2', 13)]:
             got = broken(f, a, z); ok = any(e['file'] == f and e['line'] == line for e in got); check(ok, f'{f} line {line} was not named: {got}'); print('  ', f, z.strip(), '->', '; '.join(f"{e['file']} line {e['line']}: {e['what']}" for e in got))
         # and what the player sees

@@ -17,7 +17,7 @@ const TEXT = {
   screen: { sleep: [], rest: [], drink: [], add_water: [], turn_on: [], turn_off: [], time: [], in_tank: ['amount'], recycler: ['percent'], on: [], off: [], no_power: [], makes_oxygen: ['oxygen'], oxygen_full: [], no_water: [], solar_day: ['amount'], solar_night: [], nothing_yet: [], log_empty: [] },
   game_over: { title: [], oxygen: [], thirst: [], survived: ['time'], menu: [] }
 };
-const TIMES = ['line_every', 'line_fade', 'scene_hold', 'fade_to_black', 'menu_fade_in', 'menu_buttons'];
+const TIMES = ['line_every', 'line_fade', 'scene_hold', 'fade_to_black', 'menu_fade_in', 'menu_buttons', 'fast_forward'];
 const SCENES = { station: 'one or more texts', pod: 'exactly two texts', planet: 'one or more texts' };
 
 let errors = [];
@@ -89,10 +89,10 @@ function readRules(source) {
   return out;
 }
 function readTiming(source) {
-  const file = 'timing.csv', rows = table(file, source, ['id', 'seconds', 'what it does'], TIMES, ['what it does']), out = {};
-  for (const [id, r] of Object.entries(rows)) if (!r.broken) out[id] = number(file, r.line, `the seconds for "${id}"`, r.seconds, 0, 60);
+  const file = 'timing.csv', rows = table(file, source, ['id', 'number', 'what it does'], TIMES, ['what it does']), out = {};
+  for (const [id, r] of Object.entries(rows)) if (!r.broken) out[id] = number(file, r.line, `the number for "${id}"`, r.number, id === 'fast_forward' ? 1 : 0, 60);
   // the code divides by the fades, so they can't be zero
-  for (const id of ['line_fade', 'fade_to_black', 'menu_fade_in']) if (out[id] === 0) fail(file, rows[id].line, `the seconds for "${id}" has to be more than 0.`);
+  for (const id of ['line_fade', 'fade_to_black', 'menu_fade_in']) if (out[id] === 0) fail(file, rows[id].line, `the number for "${id}" has to be more than 0.`);
   return out;
 }
 

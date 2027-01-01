@@ -2,7 +2,7 @@
 
 A turn-based, pixel art, roguelike survival game set in an escape pod on a hostile planet. Working title: Voidflight.
 
-The current version is 0.2, which is waiting for the owner's playtest. `docs/patches.md` lists what is in it.
+The current version is 0.2, which is waiting for the owner's second playtest. `docs/patches.md` lists what is in it.
 
 | Folder | What it holds |
 |---|---|
@@ -33,7 +33,7 @@ Everything is in `game/data/`:
 - `rules.csv`: how fast things are used up, the length of the day, and the other numbers behind the rules
 - `thirst.csv`: the thirst labels, and the thirst each one starts from. A label with no name isn't shown.
 - `stats.csv`: the name and maximum of each number the game keeps track of
-- `timing.csv`: how long the parts of the intro and menu take
+- `timing.csv`: how long the parts of the intro and menu take, and how fast a tap fast forwards
 - `intro.yaml`: the intro's text, and when each text starts
 - `text.yaml`: the text on the main screen, in the log and on the Game Over screen
 

@@ -120,6 +120,7 @@ Still images that may move in a direction, optionally in parallax layers, with t
 3. The view pans from the wreck to the pod. "The planet does not support human life." When the camera stops: "You must survive and find a way to escape."
 
 - Whole lines fade in over 0.4 seconds, one every 0.5 seconds. Finished scenes stay up for about 5 seconds, then fade to black.
+- A tap or click during a scene plays it 10 times faster until it ends. The next scene starts at normal speed. The alarm lights, failing lights, fire and shaking keep their normal speed, for the reason below. The main menu is never sped up.
 - Two red alarm lights inside the pod keep turning after the hatch closes. They turn slowly on purpose, because fast red flashing can trigger seizures.
 
 ### The main menu

@@ -1,7 +1,8 @@
-id,seconds,what it does
+id,number,what it does
 line_every,0.5,Wait between one line of intro text and the next
 line_fade,0.4,How long a line of intro text takes to fade in
 scene_hold,5,How long a finished scene stays up
 fade_to_black,1.1,How long a scene takes to fade to black
 menu_fade_in,1.2,How long the main menu takes to fade in
 menu_buttons,3,When the menu buttons start to appear
+fast_forward,10,How many times faster an intro scene plays after a tap. The other rows are in seconds

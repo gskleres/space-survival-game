@@ -4,9 +4,9 @@
 /* ---------- scenes: the text comes from data/intro.yaml and the timing from data/timing.csv ---------- */
 // camera: seconds each pan takes; hatch: when the hatch starts and finishes closing
 const CAMERA = { fall: () => land ? 6.4 : 5.7, planet: () => 5.3 }, HATCH = [3, 4.7];
-let LINE_EVERY, LINE_FADE, HOLD, FADE, SCENES;
+let LINE_EVERY, LINE_FADE, HOLD, FADE, FAST, SCENES;
 function setUp({ intro, timing }) {
-  LINE_EVERY = timing.line_every; LINE_FADE = timing.line_fade; HOLD = timing.scene_hold; FADE = timing.fade_to_black;
+  LINE_EVERY = timing.line_every; LINE_FADE = timing.line_fade; HOLD = timing.scene_hold; FADE = timing.fade_to_black; FAST = timing.fast_forward;
   const block = (items, place) => ({ text: items.map(i => i.text), starts: items.map(i => i.starts), ...place }); // several texts in one block follow each other on new lines
   SCENES = [
     { draw: fall, blocks: [block(intro.station, { wide: [.045, .13, .325], tall: [.07, .07, .86], move: [0, 14] })] },
@@ -74,13 +74,14 @@ function flush(sm, min = 0) { // sm: smoke shades, dark to light
 }
 // A steady plume, fully worked out from the clock so any moment can be redrawn exactly.
 function plume(f, t, seed, n, life, x, y, vx, vy, spread, r0, r1, v, wob) {
+  if (f === heat) t = beat; // fire keeps its normal speed
   for (let i = 0; i < n; i++) {
     const p = t / life + i / n, k = Math.floor(p), a = p - k, u = rnd(i + seed, k), w = rnd(i + seed + 50, k);
     const px = x + (u - .5) * spread * (1 + a) + vx * a + Math.sin(a * 5 + u * 6.3) * wob * a, py = y + (w - .5) * spread * .6 + vy * a * (.7 + .6 * w);
     blob(f, px, py, r0 + (r1 - r0) * a, v * (1 - a) * Math.min(1, a * 8 + .3));
   }
 }
-const shake = (t, a) => calm ? 0 : Math.round(a * (Math.sin(t * 31) * .6 + Math.sin(t * 47 + 1) * .6));
+const shake = (off, a) => calm ? 0 : Math.round(a * (Math.sin((beat + off) * 31) * .6 + Math.sin((beat + off) * 47 + 1) * .6));
 
 /* ---------- 1. the fall ---------- */
 const SM1 = [[20, 14, 26], [37, 26, 44], [58, 42, 62]];
@@ -90,7 +91,7 @@ function fall(t) {
   put(A.planet, (W - 560) / 2 + (land ? -30 : 0), H * (land ? .60 : .70) + left * .55 - t * 1.2);
   // small far debris
   for (let i = 0; i < 16; i++) debris(i, t, left, .75, .5);
-  const sx = Math.round(W * (land ? .73 : .5) + shake(t, 1)), sy = Math.round(H * (land ? .47 : .56) + left + t * 1.0 - 8 + shake(t + 9, 1));
+  const sx = Math.round(W * (land ? .73 : .5) + shake(0, 1)), sy = Math.round(H * (land ? .47 : .56) + left + t * 1.0 - 8 + shake(9, 1));
   if (sy < H + 160) {
     const q = land ? 1 : .8;
     plume(smoke, t, 11, 46, 2.6, sx + 14, sy - 30, 34, -190, 40, 9, 30, .5, 12);
@@ -109,7 +110,7 @@ function fall(t) {
   for (let i = 30; i < 36; i++) debris(i, t, left, 2.1, 2);
   // sparks
   for (let i = 0; i < 40; i++) {
-    const p = t / 1.7 + rnd(i, 4), k = Math.floor(p), a = p - k; if (sy > H + 60) break;
+    const p = beat / 1.7 + rnd(i, 4), k = Math.floor(p), a = p - k; if (sy > H + 60) break;
     const x = sx + 10 + (rnd(i, k) - .5) * 90 + (rnd(i + 9, k) - .4) * 90 * a, y = sy - 10 - a * 170 * (.5 + rnd(i + 3, k));
     if (a < .8) { g.fillStyle = a < .3 ? '#fff2bd' : a < .55 ? '#f6922a' : '#962812'; g.fillRect(x | 0, y | 0, 1, a < .3 ? 2 : 1); }
   }
@@ -163,8 +164,8 @@ const podWindow = () => land ? { x: 118, y: 64, cx: W / 2 | 0, cy: Math.round(H 
 function escape(t) {
   const win = podWindow();
   const jolt = Math.max(0, 1 - Math.abs(t - 2.2) * 2.2) + Math.max(0, 1 - Math.abs(t - 5) * 2);
-  const qx = shake(t, .8 + 2 * jolt), qy = shake(t + 5, .8 + 2 * jolt);
-  const fl = calm ? 1 : (Math.sin(t * 5.2) > -.6 && rnd(Math.floor(t * 2.5), 2) > .13) ? 1 : 0; // failing lights
+  const qx = shake(0, .8 + 2 * jolt), qy = shake(5, .8 + 2 * jolt);
+  const fl = calm ? 1 : (Math.sin(beat * 5.2) > -.6 && rnd(Math.floor(beat * 2.5), 2) > .13) ? 1 : 0; // failing lights
   const cx = win.cx, cy = win.cy;
   g.save(); g.beginPath(); g.rect(cx - win.x - 2, cy - win.y - 2, win.x * 2 + 4, win.y * 2 + 4); g.clip();
   const ox = cx - 165 + qx, oy = cy - 150 - (land ? 14 : 8) + qy; // corridor view, floor in sight
@@ -188,7 +189,7 @@ function escape(t) {
   plume(heat, t, 24, 12, .8, ox + 86, oy + 150, 3, -22, 10, 5, 2, .5, 4); plume(heat, t, 25, 10, .7, ox + 214, oy + 163, 2, -16, 8, 4, 2, .5, 3);
   plume(smoke, t, 41, 18, 6, ox + 40, oy + 82, 230, 6, 60, 14, 32, .36, 10); plume(smoke, t, 43, 12, 5, ox + 90, oy + 138, 20, -80, 10, 5, 22, .5, 8);
   flush(SM2);
-  g.fillStyle = '#f6922a'; for (let i = 0; i < 26; i++) { const p = t / 2.4 + rnd(i, 8), k = Math.floor(p), a = p - k; g.fillRect(cx - win.x + rnd(i, k) * win.x * 2 + Math.sin(a * 7 + i) * 5 | 0, cy + win.y - a * win.y * 2 | 0, 1, 1); }
+  g.fillStyle = '#f6922a'; for (let i = 0; i < 26; i++) { const p = beat / 2.4 + rnd(i, 8), k = Math.floor(p), a = p - k; g.fillRect(cx - win.x + rnd(i, k) * win.x * 2 + Math.sin(a * 7 + i) * 5 | 0, cy + win.y - a * win.y * 2 | 0, 1, 1); }
   // the hatch
   const close = clamp((t - HATCH[0]) / (HATCH[1] - HATCH[0])), door = land ? A.doorL : A.doorP;
   const steps = close <= 0 ? 0 : clamp(close * .92 + .08 * ease((close - .9) * 10)), dy = Math.round((steps - 1) * (win.y * 2 + 4));
@@ -198,7 +199,7 @@ function escape(t) {
   const on = land ? A.frameL_on : A.frameP_on, off = land ? A.frameL_off : A.frameP_off, fx = land ? 240 : 170, fy = land ? 130 : 220;
     g.fillStyle = '#0d1016'; if (W > on.width) { g.fillRect(0, 0, cx - fx + 2, H); g.fillRect(cx + fx - 2, 0, W, H); }
   put(fl && steps < .8 ? on : off, cx - fx + jx, cy - fy + jy);
-  drawAlarms(t, steps > 0 ? cy + win.y + 2 + dy : -1);
+  drawAlarms(beat, steps > 0 ? cy + win.y + 2 + dy : -1);
 }
 
 /* ---------- 3. the planet ---------- */
@@ -315,22 +316,26 @@ function showText(t) {
 }
 
 /* ---------- clock ---------- */
-let time = 0, last = 0, held = false, stopped = false;
+// A tap fast forwards the scene until it ends. beat is the same clock without the fast forward: the alarm lights, failing lights,
+// fire and shaking follow it, because fast flashing can cause seizures.
+let time = 0, beat = 0, fast = false, last = 0, held = false, stopped = false;
 function render() {
   const s = SCENES[cur]; s.draw(time); showText(time);
   const f = Math.max(1 - time / (s.fadeIn || .9), (time - s.end) / FADE); $('fade').style.opacity = s.menu ? clamp(f).toFixed(3) : Math.round(clamp(f) * 8) / 8; // stepped, like the art
-  const o = s.menu ? clamp((time - s.buttonsAt) / .4) : 0, m = $('menu'); m.style.opacity = $('version').style.opacity = o.toFixed(3); m.inert = o === 0; m.style.visibility = o ? 'visible' : 'hidden';
+  const o = s.menu ? clamp((time - s.buttonsAt) / .4) : 0, m = $('menu'); m.style.opacity = $('version').style.opacity = o.toFixed(3); m.inert = o < 1; // no button can be pressed before it is fully there, so a late tap on the intro can't hit one
+  m.style.visibility = o ? 'visible' : 'hidden';
 }
-function go(i) { cur = i; time = 0; layText(); }
+function go(i) { cur = i; time = beat = 0; fast = false; layText(); }
 function tick(now) {
   if (stopped) return; requestAnimationFrame(tick);
   const dt = now - last; if (dt < 30) return; last = now; if (held) return;
-  time += Math.min(dt, 100) / 1000;
+  const step = Math.min(dt, 100) / 1000; beat += step; time += step * (fast ? FAST : 1);
   if (time > SCENES[cur].len + .35) go(cur + 1);
   render();
 }
 function levels(on) { $('levels').hidden = $('back').hidden = !on; $('survive').hidden = $('replay').hidden = on; $('menu').classList.toggle('choosing', on); }
 $('replay').addEventListener('click', () => { $('replay').blur(); go(0); render(); });
+addEventListener('pointerdown', e => { if (cur >= 0 && !stopped && e.button === 0 && !SCENES[cur].menu) fast = true; });
 addEventListener('resize', () => { if (cur < 0 || stopped) return; size(); render(); });
 const names = 'stars planet station debris hall_on hall_off crew_on crew_off run_near run_mid run_far frameL_on frameL_off frameP_on frameP_off doorL doorP sky far1 far2 wreck ground front haze dusk dusk_far dusk_ground dusk_wreck menu_pod menu_front'.split(' ');
 window.intro = {
@@ -343,6 +348,6 @@ window.intro = {
   stop() { stopped = true; },
   menu() { levels(false); stopped = false; size(); go(SCENES.length - 1); last = performance.now(); requestAnimationFrame(tick); }, // straight to the menu, after a game
   // for the checks in tests/
-  scenes: () => SCENES, seek(i, t) { held = true; go(i); time = t; render(); }, play() { held = false; }, state: () => [cur, time]
+  scenes: () => SCENES, seek(i, t) { held = true; go(i); time = beat = t; render(); }, play() { held = false; }, state: () => [cur, time, beat, fast]
 };
 })();
