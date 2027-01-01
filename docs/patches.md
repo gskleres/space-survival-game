@@ -1,5 +1,22 @@
 # Patches
 
+## 0.2 (1 January 2027)
+
+Waiting for the owner's playtest.
+
+- A game the player can lose. They manage oxygen, water, thirst and solar power, and die 3 minutes after the oxygen runs out or after 72 hours without water.
+- Four difficulty levels, chosen after Survive.
+- The clock shows DD:HH:MM on a 40-hour day, and only moves when the player acts.
+- The opening: the player wakes up in the Sleep Pod to a message from the Pod AI.
+- Actions: sleep, rest, drink, add water to make oxygen, and switch the recycler on or off.
+- The log records what happens, with the time. A Game Over screen leads back to the main menu.
+- Energy is gone. Displays for things that aren't in the game yet are dark.
+- The test panel changes the clock and all the new numbers. Reset goes back to the start of the chosen difficulty.
+- The rules, difficulty levels, thirst labels and main screen text are in `game/data/`.
+- The design for the next patch is in `next-patch.md`, and the detailed air system is in `complex-air.md`.
+
+Not part of 0.2: winning, food, exhaustion, repairs, new water and saving.
+
 ## 0.1 (28 December 2026)
 
 The owner's verdict: "This tests great."

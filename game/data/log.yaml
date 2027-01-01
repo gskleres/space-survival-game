@@ -1,7 +1,0 @@
-# What the communications log says at the start of a game, one message per line.
-# A message with a colon in it needs quotes around it: "Warning: hull breach"
-
-messages:
-  - I rested for 4 hours.
-  - I used a med kit.
-  - I became Hungry.

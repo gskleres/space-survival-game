@@ -1,0 +1,8 @@
+id,name,from
+well_hydrated,Well Hydrated,0
+no_label,,360
+thirsty,Thirsty,720
+very_thirsty,Very Thirsty,1440
+dehydrated,Dehydrated,2160
+severely_dehydrated,Severely Dehydrated,2880
+critically_dehydrated,Critically Dehydrated,3600

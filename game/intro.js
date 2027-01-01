@@ -329,16 +329,19 @@ function tick(now) {
   if (time > SCENES[cur].len + .35) go(cur + 1);
   render();
 }
+function levels(on) { $('levels').hidden = $('back').hidden = !on; $('survive').hidden = $('replay').hidden = on; $('menu').classList.toggle('choosing', on); }
 $('replay').addEventListener('click', () => { $('replay').blur(); go(0); render(); });
 addEventListener('resize', () => { if (cur < 0 || stopped) return; size(); render(); });
 const names = 'stars planet station debris hall_on hall_off crew_on crew_off run_near run_mid run_far frameL_on frameL_off frameP_on frameP_off doorL doorP sky far1 far2 wreck ground front haze dusk dusk_far dusk_ground dusk_wreck menu_pod menu_front'.split(' ');
 window.intro = {
-  async start(data, onSurvive) {
-    setUp(data); $('survive').addEventListener('click', onSurvive);
+  async start(data, onLevel) { // Survive shows the difficulty levels, and choosing one starts the game
+    setUp(data); levels(false); $('survive').addEventListener('click', () => { levels(true); $('levels').firstChild.focus({ preventScroll: true }); }); $('back').addEventListener('click', () => { levels(false); $('survive').focus({ preventScroll: true }); });
+    for (const [id, l] of Object.entries(data.difficulty)) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.name; b.dataset.level = id; b.addEventListener('click', () => onLevel(id)); $('levels').append(b); }
     await Promise.all([GameData.art(names, A), GameData.font()]);
     size(); go(0); last = performance.now(); requestAnimationFrame(tick);
   },
   stop() { stopped = true; },
+  menu() { levels(false); stopped = false; size(); go(SCENES.length - 1); last = performance.now(); requestAnimationFrame(tick); }, // straight to the menu, after a game
   // for the checks in tests/
   scenes: () => SCENES, seek(i, t) { held = true; go(i); time = t; render(); }, play() { held = false; }, state: () => [cur, time]
 };
