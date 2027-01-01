@@ -2,7 +2,7 @@
 
 ## 0.3 (1 January 2027)
 
-Waiting for the owner's playtest.
+The owner's verdict: "I think it's a green light but if I'm being honest I had no idea what I was doing and I did not achieve a victory or a loss." They chose to merge it as it is and make sense of it in the next patch.
 
 - A game the player can win: charge the Distress Beacon, send the distress signal, receive the reply and the return signal, confirm, and survive until the rescue fleet arrives.
 - Basic Drones, opened by tapping the monitor. They look for water or scrap, alone or piloted.

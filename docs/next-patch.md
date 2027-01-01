@@ -2,7 +2,16 @@
 
 Designed with the owner from 28 December 2026 to 1 January 2027, and not in the game yet. Everything here is the owner's or agreed to by them, unless it is marked **Claude's suggestion** (not agreed) or **Missing** (nobody has settled it). This is not an approved plan. The next patch still needs one.
 
-0.3 made the game winnable, so the Distress Beacon, panel repairs and new water moved to `design.md`. Food, calorie reserves and exhaustion were left out of it, and Claude suggested them for 0.4.
+## First: make the game make sense
+
+This comes before any new systems. In the 0.3 playtest the owner had no idea what they were doing, and reached neither a win nor a loss. They want to go "from ground zero in the next patch trying to make sense of it".
+
+- **Missing:** where the player first gets lost, and how the game should show what to do.
+- **Claude's suggestion:** the Pod AI always shows the current goal in one short line on the main screen, such as "Find 10 scrap to patch the solar panel. You have 3." Tapping it opens the right screen.
+
+## Left over from 0.3
+
+0.3 made the game winnable, so the Distress Beacon, panel repairs and new water moved to `design.md`. Food, calorie reserves and exhaustion were left out of it, and come after the game makes sense.
 
 - **Food from drones:** the owner's first idea for drones also had food as spoils: 10,000, 5,000 or 1,000 calories for a critical, moderate or minor success.
 - **Game length:** as more gets added, turn `game_length` in `rules.csv` up from 0.2 towards 1, the owner's full length.
