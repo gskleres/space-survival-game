@@ -2,7 +2,7 @@
 
 A turn-based, pixel art, roguelike survival game set in an escape pod on a hostile planet. Working title: Voidflight.
 
-The current version is 0.2, which is waiting for the owner's next playtest. `docs/patches.md` lists what is in it.
+The current version is 0.2. `docs/patches.md` lists what is in it.
 
 | Folder | What it holds |
 |---|---|

@@ -2,7 +2,7 @@
 
 ## 0.2 (1 January 2027)
 
-First playtest: red light. The owner asked for a tap that fast forwards the intro, then for a way to see what can be tapped. Both are now added. Waiting for the owner's next playtest.
+The owner's verdict: green light. The first playtest was a red light, and the tap to fast forward the intro and the glow on what can be tapped were added after it.
 
 - A game the player can lose. They manage oxygen, water, thirst and solar power, and die 3 minutes after the oxygen runs out or after 72 hours without water.
 - Four difficulty levels, chosen after Survive.
