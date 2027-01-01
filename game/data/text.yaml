@@ -18,6 +18,27 @@ log:
   thirst: I became {label}.
   oxygen_out: The oxygen ran out.
   power_out: The power ran out.
+  launched_water: I sent a drone to look for water.
+  launched_scrap: I sent a drone to look for scrap.
+  piloted_water: I piloted a drone for {time} to look for water.
+  piloted_scrap: I piloted a drone for {time} to look for scrap.
+  found_water: A drone brought back {amount} L of water.
+  found_scrap: A drone brought back {amount} scrap.
+  found_nothing: A drone came back empty.
+  patched: I patched the solar panel.
+  repaired: I fully repaired the solar panel.
+  charging_on: I set the beacon to charge.
+  charging_off: I stopped charging the beacon.
+
+# What the Pod AI says about the Distress Beacon. It also goes in the log. Temporary text, until the owner writes it.
+pod_ai:
+  sent: Distress signal sent. A reply should arrive in {time}. The beacon must hold {power} kWh at that moment, or we will miss it.
+  reply: We received a reply. The rescue fleet is delayed and will arrive in {delay}. A return signal will reach us in {time}. The beacon must hold {power} kWh at that moment, or we will miss it.
+  missed_reply: A reply arrived, but the beacon did not hold {power} kWh, so we missed it. We have to send a new distress signal.
+  returned: We received the return signal. We must send a confirmation within {time}. It takes {power} kWh.
+  missed_return: The return signal arrived, but the beacon did not hold {power} kWh, so we missed it. The rescue is called off. We have to send a new distress signal.
+  late: We did not confirm in time. The rescue is called off. We have to send a new distress signal.
+  confirmed: Confirmation sent. The rescue fleet arrives in {time}. We only have to survive until then.
 
 # Names of the parts of the room
 parts:
@@ -28,6 +49,7 @@ parts:
   pod: Sleep Pod
   log: Communications Log
   ship: Ship Status
+  monitor: Monitor
 
 # Buttons and short labels. Temporary text, until the owner writes it.
 screen:
@@ -50,6 +72,31 @@ screen:
   solar_night: "Solar panel: no daylight"
   nothing_yet: Nothing here yet.
   log_empty: No messages.
+  drones_ready: "Drones ready: {ready} of {all}"
+  scrap: "Scrap: {amount}"
+  look_water: Water
+  look_scrap: Scrap
+  launch: Send alone for {time}
+  pilot: Pilot
+  flight_cost: Each flight uses {power} kWh.
+  no_drone: No drone is ready.
+  low_power: Not enough power for a flight. It takes {power} kWh.
+  back_water: "Looking for water: back in {time}"
+  back_scrap: "Looking for scrap: back in {time}"
+  panel_damaged: "Solar panel: damaged"
+  panel_patched: "Solar panel: patched"
+  panel_repaired: "Solar panel: fully repaired"
+  patch: Patch for {amount} scrap
+  repair: Repair for {amount} scrap
+  beacon: "Distress Beacon: {amount} of {most} kWh"
+  charge: Charge
+  stop_charging: Stop charging
+  send_signal: Send distress signal ({power} kWh)
+  send_confirmation: Send confirmation ({power} kWh)
+  reply_in: "Reply in {time}. Needs {power} kWh."
+  return_in: "Return signal in {time}. Needs {power} kWh."
+  confirm_in: "Time left to confirm: {time}"
+  fleet_in: "Rescue fleet arrives in {time}"
 
 # The end of the game. Temporary text, until the owner writes it.
 game_over:
@@ -57,4 +104,6 @@ game_over:
   oxygen: You ran out of oxygen.
   thirst: You died of thirst.
   survived: You survived for {time}.
+  won_title: Rescued
+  won: The rescue fleet picked you up.
   menu: Main menu

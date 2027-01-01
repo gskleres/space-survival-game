@@ -33,7 +33,7 @@ with sync_playwright() as p:
             if s == 3: g.add_style_tag(content='#version{visibility:hidden}')
             check(same(shot(g, 'new'), shot(old, 'old')), f'{w}: scene {s} at {t} s differs from the mockup')
         g.add_style_tag(content='#version{visibility:visible!important}'); g.wait_for_timeout(50); g.screenshot(path=f'menu_{w}.png')
-        v = rect(g, '#version'); check(g.inner_text('#version') == '0.2' and inside(v, w, h) and v[2] > w - 30 and v[1] < 30, f'{w}: version number {v}')
+        v = rect(g, '#version'); check(g.inner_text('#version') == '0.3' and inside(v, w, h) and v[2] > w - 30 and v[1] < 30, f'{w}: version number {v}')
 
         # a tap fast forwards one scene 10 times, without speeding up anything that flashes, and can't press a menu button
         spot = rect(g, '#replay'); x, y = (spot[0] + spot[2]) / 2, (spot[1] + spot[3]) / 2
@@ -63,7 +63,7 @@ with sync_playwright() as p:
                 r = q.bounding_box(); check(r['height'] >= 44, f"{w}: a button in {what} is only {r['height']} tall")
         # what can be tapped glows in turn on a touch screen, and only lights up on hover with a mouse
         starts = g.evaluate('room.glows()'); order = sorted(starts, key=starts.get); gaps = [starts[q] - starts[o] for o, q in zip(order, order[1:])]
-        check(len(order) == 7 and abs(starts[order[0]] - 1.1) < 1e-6 and all(.2499 < q < .5001 for q in gaps), f'{w}: the glows start at {starts}')
+        check(len(order) == 8 and abs(starts[order[0]] - 1.1) < 1e-6 and all(.2499 < q < .5001 for q in gaps), f'{w}: the glows start at {starts}')
         got = [round(g.evaluate('([p,t])=>room.glowOf(p,t)', [order[0], 1.1 + t]), 3) for t in (-.1, 0, .25, .5, .75, 1, 2, 5, 5.25, 5.5)]
         check(got == [0, 0, .75, 1, .25, 0, 0, 0, .75, 1], f'{w}: the first glow goes {got}')
         g.mouse.move(w / 2, 1)
@@ -71,7 +71,7 @@ with sync_playwright() as p:
         up = starts['pod'] + .5 + 5; lit, dark = frame(up), frame(up + .6); check((lit[0] - dark[0] > 8) == bool(touch), f'{w}: the pod glowing {lit} and not {dark}'); frame(up); g.screenshot(path=f'glow_{w}.png')
         g.evaluate('room.hold(5,0)'); g.screenshot(path=f'room_{w}.png'); g.evaluate('room.go()')
         check(label('life') == 'Life Support: Oxygen 700' and label('water') == 'Water: 24.0' and label('ship') == 'Ship Status: Time 01:11:58, Power 50', f'{w}: the start is wrong: {label("life")}, {label("water")}, {label("ship")}')
-        for k in ['life', 'water', 'ship', 'food', 'aid', 'log']: # info only while asleep
+        for k in ['life', 'water', 'ship', 'food', 'aid', 'log', 'monitor']: # info only while asleep
             part(k); check(g.is_visible('#pop') and not g.query_selector('#body button.do'), f'{w}: {k} offers an action while the player is asleep'); tap('#close')
 
         # waking up
@@ -84,6 +84,26 @@ with sync_playwright() as p:
         check(label('water') == 'Water: 23.3' and label('life') == 'Life Support: Oxygen 799' and '01:12:02' in label('ship'), f'{w}: after four actions: {label("life")}, {label("water")}, {label("ship")}')
         part('ship'); fits('ship'); tap('[data-k=rest60]'); tap('[data-k=rest]'); g.wait_for_timeout(1700); check('01:14:02' in label('ship'), f'{w}: resting 2 hours: {label("ship")}')
         part('pod'); fits('pod'); tap('[data-k=sleep]'); g.wait_for_timeout(2300); check('01:21:02' in label('ship') and g.is_hidden('#veil'), f'{w}: sleeping 7 hours: {label("ship")}')
+
+        # drones, repairs and the Distress Beacon, with the luck fixed: 0 is always a critical success
+        over = lambda: g.evaluate('room.mon()')[3]
+        def under(what): fits(what); check(rect(g, '#pop')[1] >= over() - 1, f'{w}: {what} covers the monitor')
+        g.evaluate('Rules.random=()=>0;Play.state.power=90;Play.state.oxygen=999;0'); part('monitor'); under('drones'); check('Drones ready: 3 of 3' in g.inner_text('#body'), f'{w}: the drones are wrong')
+        tap('[data-k=look_scrap]'); tap('[data-k=launch]'); check('2 of 3' in g.inner_text('#body') and 'Looking for scrap: back in 5 hours 59 minutes' in g.inner_text('#body'), f'{w}: no drone left: ' + g.inner_text('#body')); under('launched')
+        tap('[data-k=launch]'); tap('[data-k=pilot]'); g.wait_for_timeout(1700); check(g.is_visible('#pop') and 'Scrap: 30' in g.inner_text('#body') and '3 of 3' in g.inner_text('#body'), f'{w}: piloting: ' + g.inner_text('#body')); tap('#close')
+        check(g.evaluate('Play.state.power') < 90, f'{w}: flights were free')
+        part('ship'); under('repair'); tap('[data-k=repair]'); check('patched' in g.inner_text('#body') and 'Scrap: 20' in g.inner_text('#body'), f'{w}: patching'); tap('[data-k=repair]'); check('fully repaired' in g.inner_text('#body') and not g.query_selector('[data-k=repair]'), f'{w}: repairing'); tap('#close')
+        part('log'); under('beacon'); check(g.is_disabled('[data-k=send_signal]'), f'{w}: an empty beacon can send'); tap('[data-k=charge]'); check('Stop charging' in g.inner_text('#body'), f'{w}: not charging'); g.evaluate('Play.state.beacon=50;room.refresh()'); tap('[data-k=send_signal]')
+        fits('message'); check('reply should arrive in 8 hours' in g.inner_text('#body') and '20 kWh' in g.inner_text('#body'), f'{w}: no warning: ' + g.inner_text('#body')); tap('#pop')
+        def hours(n):
+            g.evaluate('()=>{const s=Play.state;s.oxygen=999;s.thirst=0;s.power=90}'); part('ship'); g.evaluate('0'); tap('[data-k=rest60]')
+            for _ in range(n - 2): tap('[data-k=rest60]')
+            tap('[data-k=rest]'); g.wait_for_timeout(1700)
+        hours(8); check('delayed' in g.inner_text('#body') and '60 hours' in g.inner_text('#body') and '40 kWh' in g.inner_text('#body'), f'{w}: no reply: ' + g.inner_text('#body')); fits('reply'); tap('#pop')
+        hours(20); check('confirmation within 40 hours' in g.inner_text('#body'), f'{w}: no return signal: ' + g.inner_text('#body')); tap('#pop'); g.evaluate('Play.state.beacon=50;0')
+        part('log'); under('confirm'); tap('[data-k=send_confirmation]'); check('Confirmation sent' in g.inner_text('#body'), f'{w}: not confirmed'); tap('#pop'); check(g.is_hidden('#veil'), f'{w}: a message is stuck')
+        hours(40); check(g.is_visible('#over') and g.inner_text('#overTitle') == 'Rescued', f'{w}: no rescue'); g.screenshot(path=f'won_{w}.png')
+        tap('#overMenu'); g.wait_for_timeout(5200); tap('#survive'); tap('[data-level=medium]'); g.wait_for_timeout(2600); part('pod'); tap('#pop')
 
         # the test panel
         parts = ['life', 'food', 'water', 'aid', 'log', 'ship']
@@ -126,6 +146,17 @@ with sync_playwright() as p:
         for level in ['easy', 'medium', 'hard', 'brutal']:
             print('  ', level, 'lasts', game(level, 'let n=0;while(!s.dead){while(s.thirst>=720&&s.water>=.1)Rules.drink(d,s,1);if(s.oxygen<50&&Rules.mostAdd(d,s)>0)Rules.addWater(d,s,1);Rules.pass(d,s,10,(s.time-718)%1200>=780)}return ((s.time-718)/2400).toFixed(1)+" planet days, then dies of "+s.dead'))
 
+        # drones, repairs and the beacon
+        equal(game('easy', 'const old=Rules.random,out=[];for(const [q,t] of [[.049,1],[.05,1],[.149,1],[.15,1],[.349,1],[.35,1],[.12,2.5],[.37,2.5],[.87,2.5],[.88,2.5]]){Rules.random=()=>q;out.push(Rules.find(d,t))}Rules.random=old;return out'), [10, 5, 5, 1, 1, 0, 10, 5, 1, 0], 'what flights find, alone and piloted for 6 hours')
+        equal(game('easy', 'const old=Rules.random;Rules.random=()=>0;Rules.launch(d,s,"water",note);Rules.pass(d,s,358,false);const a=[s.water,Rules.ready(s)];Rules.pass(d,s,1,false);Rules.random=old;return [...a,s.water,Rules.ready(s)]'), [48, 3, 58, 4], 'a drone is back after exactly 6 hours')
+        equal(game('easy', 'return [0,1,2].map(n=>{s.panel=n;s.power=0;s.recyclerOn=false;s.time=720;Rules.pass(d,s,60,false);return Math.round(s.power*1e6)/1e6})'), [.25, 1, 2], 'an hour of sun on a damaged, patched and repaired panel')
+        equal(game('easy', 's.recyclerOn=false;s.charging=true;Rules.pass(d,s,600,false);const a=Rules.canSend(d,s);Rules.pass(d,s,1500,false);return [a,s.beacon]', oxygen=999, thirst=0), [True, 50], 'charging: 20 kWh after 10 hours, and never above 50')
+        run = lambda pre, js: 's.recyclerOn=false;const live=m=>{for(let i=0;i<m;i++){s.oxygen=900;s.thirst=0;Rules.pass(d,s,1,false,note)}};s.beacon=50;const t=s.time;Rules.send(d,s,note);' + pre + js + ';return [notes.map(n=>[n[0],n[2]-t]),s.signal,s.won]'
+        equal(game('easy', run('', 's.beacon=19;live(480)')), [[['sent', 0], ['missed_reply', 480]], 'none', False], 'a reply without the charge is missed')
+        equal(game('easy', run('live(480);', 's.beacon=39;live(1200)')), [[['sent', 0], ['reply', 480], ['missed_return', 1680]], 'none', False], 'a return signal without the charge is missed')
+        equal(game('easy', run('live(480);s.beacon=40;', 'live(3700)')), [[['sent', 0], ['reply', 480], ['returned', 1680], ['late', 4080]], 'none', False], 'no confirmation in 60 hours')
+        equal(game('easy', run('live(480);s.beacon=40;live(1200);s.beacon=40;', 'Rules.confirm(d,s,note);live(3700)')), [[['sent', 0], ['reply', 480], ['returned', 1680], ['confirmed', 1681]], 'confirmed', True], 'the whole rescue')
+
     if not ONLY or 'playthrough' in ONLY:
         # the intro plays by itself and stops on the menu; Replay starts it again
         print('playing the whole intro'); g = b.new_page(viewport={'width': 640, 'height': 360}); g.goto(page('Voidflight.html')); g.wait_for_selector('body[data-ready]')
@@ -140,7 +171,7 @@ with sync_playwright() as p:
         for f, a, z, line in [
             ('stats.csv', 'Oxygen,999', 'Oxygen,lots', 2), ('stats.csv', 'power,', 'pwoer,', 5), ('stats.csv', 'id,name', 'id;name', 1), ('stats.csv', 'Water,99.9', 'Water,', 4), ('stats.csv', 'Thirst,4319', '"Thirst,4319', 3), ('stats.csv', 'power,Power', 'water,Power', 5),
             ('difficulty.csv', 'Easy,800', 'Easy,8000', 2), ('difficulty.csv', 'hard,', 'harsh,', 4), ('thirst.csv', 'Thirsty,720', 'Thirsty,300', 4), ('thirst.csv', 'Hydrated,0', 'Hydrated,5', 2), ('rules.csv', 'oxygen_awake,2', 'oxygen_awake,0', 5), ('rules.csv', 'start_hour,11', 'start_hour,40', 3), ('rules.csv', 'action_minutes,1', 'action_minutes,1.5', 14),
-            ('timing.csv', '0.4', '0,4', 3), ('timing.csv', '1.1', '0', 5), ('timing.csv', 'forward,10', 'forward,0', 8), ('timing.csv', 'glow_out,0.5', 'glow_out,0', 10), ('timing.csv', 'max,0.5', 'max,0.05', 13), ('text.yaml', 'I slept for {time}.', 'Warning: slept', 12), ('text.yaml', 'for {time}', 'for {tme}', 12), ('text.yaml', 'sleep: Sleep', 'slep: Sleep', 34), ('text.yaml', 'parts:', 'prts:', 23),
+            ('timing.csv', '0.4', '0,4', 3), ('timing.csv', '1.1', '0', 5), ('timing.csv', 'forward,10', 'forward,0', 8), ('timing.csv', 'glow_out,0.5', 'glow_out,0', 10), ('timing.csv', 'max,0.5', 'max,0.05', 13), ('text.yaml', 'I slept for {time}.', 'Warning: slept', 12), ('text.yaml', 'for {time}', 'for {tme}', 12), ('text.yaml', 'sleep: Sleep', 'slep: Sleep', 56), ('text.yaml', 'parts:', 'prts:', 44),
             ('intro.yaml', 'starts: 3.7', 'starts: soon', 15), ('intro.yaml', '    starts: 5.6', '\tstarts: 5.6', 21), ('intro.yaml', 'starts: 5.6', 'starts: 1', 21), ('intro.yaml', 'planet:', 'plant:', 17), ('intro.yaml', 'A catastrophic', 'Alert: A catastrophic', 7), ('intro.yaml', 'starts: 1.2', 'start: 1.2', 13)]:
             got = broken(f, a, z); ok = any(e['file'] == f and e['line'] == line for e in got); check(ok, f'{f} line {line} was not named: {got}'); print('  ', f, z.strip(), '->', '; '.join(f"{e['file']} line {e['line']}: {e['what']}" for e in got))
         # and what the player sees

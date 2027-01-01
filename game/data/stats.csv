@@ -4,3 +4,5 @@ thirst,Thirst,4319,Minutes without water. Hidden from the player. Death comes on
 water,Water,99.9,Liters in the tank
 power,Power,999,kWh in the pod
 recycler,Recycler,100,Percent of the used oxygen that the recycler puts back
+scrap,Scrap,999,Pieces of scrap for repairs
+drones,Drones,9,Basic Drones the player has

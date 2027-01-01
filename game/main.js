@@ -1,7 +1,7 @@
 // Starts the game: reads the data, plays the intro and menu, then opens the main screen.
 (() => {
 'use strict';
-const VERSION = '0.2';
+const VERSION = '0.3';
 const $ = id => document.getElementById(id);
 
 function showErrors(errors) {
