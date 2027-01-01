@@ -17,7 +17,7 @@ const TEXT = {
   screen: { sleep: [], rest: [], drink: [], add_water: [], turn_on: [], turn_off: [], time: [], in_tank: ['amount'], recycler: ['percent'], on: [], off: [], no_power: [], makes_oxygen: ['oxygen'], oxygen_full: [], no_water: [], solar_day: ['amount'], solar_night: [], nothing_yet: [], log_empty: [] },
   game_over: { title: [], oxygen: [], thirst: [], survived: ['time'], menu: [] }
 };
-const TIMES = ['line_every', 'line_fade', 'scene_hold', 'fade_to_black', 'menu_fade_in', 'menu_buttons', 'fast_forward'];
+const TIMES = ['line_every', 'line_fade', 'scene_hold', 'fade_to_black', 'menu_fade_in', 'menu_buttons', 'fast_forward', 'glow_in', 'glow_out', 'glow_wait', 'glow_gap_min', 'glow_gap_max'];
 const SCENES = { station: 'one or more texts', pod: 'exactly two texts', planet: 'one or more texts' };
 
 let errors = [];
@@ -92,7 +92,8 @@ function readTiming(source) {
   const file = 'timing.csv', rows = table(file, source, ['id', 'number', 'what it does'], TIMES, ['what it does']), out = {};
   for (const [id, r] of Object.entries(rows)) if (!r.broken) out[id] = number(file, r.line, `the number for "${id}"`, r.number, id === 'fast_forward' ? 1 : 0, 60);
   // the code divides by the fades, so they can't be zero
-  for (const id of ['line_fade', 'fade_to_black', 'menu_fade_in']) if (out[id] === 0) fail(file, rows[id].line, `the number for "${id}" has to be more than 0.`);
+  for (const id of ['line_fade', 'fade_to_black', 'menu_fade_in', 'glow_in', 'glow_out']) if (out[id] === 0) fail(file, rows[id].line, `the number for "${id}" has to be more than 0.`);
+  if (out.glow_gap_max < out.glow_gap_min) fail(file, rows.glow_gap_max.line, `"glow_gap_max" is ${out.glow_gap_max}, but it can't be less than "glow_gap_min", which is ${out.glow_gap_min}.`);
   return out;
 }
 

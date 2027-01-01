@@ -137,6 +137,8 @@ This is one of many possible main screens. They will all have a similar if not i
 - **Top row, 40/20/20/20%:** life support, food, water, first aid.
 - **Monitor:** large, slightly curved, and the most important gameplay element. Nothing in the room may block it. Tooltips may cover part of it, and the life support overlay covers it. It shows a network of one or more cameras that the player may have to switch between. The default view is purple rocks with the flaming wreck.
 - **Below it:** the chair (not clickable), ship status on the right, a side table with a comms device on the left, and the Sleep Pod.
+- On a phone or tablet, everything that can be tapped glows in turn: 0.5 seconds up to full and 0.5 seconds back to nothing, both easing out, then a 1.75-second wait. The first starts when the screen has faded in, and each of the others 0.1 to 0.15 seconds after the one before, in a random order picked once per game (decided by the owner). On a computer, things light up on hover instead.
+- Claude's placeholders for the glow: it looks like the hover highlight, it hides while a pop-up is open, and it is faint and steady on devices set to reduce motion.
 - No words except the thirst label. Names appear on hover, or tap and hold on a phone.
 - On a phone, names stay clear of the thumb: left and up, else left and down, else right and up. In the upper left corner they appear far down.
 - Displays for things that aren't in the game yet stay dark.

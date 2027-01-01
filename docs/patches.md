@@ -2,12 +2,13 @@
 
 ## 0.2 (1 January 2027)
 
-First playtest: red light. The owner asked for a tap that fast forwards the intro. That's now added. Waiting for the owner's second playtest.
+First playtest: red light. The owner asked for a tap that fast forwards the intro, then for a way to see what can be tapped. Both are now added. Waiting for the owner's next playtest.
 
 - A game the player can lose. They manage oxygen, water, thirst and solar power, and die 3 minutes after the oxygen runs out or after 72 hours without water.
 - Four difficulty levels, chosen after Survive.
 - The clock shows DD:HH:MM on a 40-hour day, and only moves when the player acts.
 - A tap during an intro scene plays it 10 times faster until the scene ends. Flashing lights, fire and shaking stay at normal speed, for safety.
+- On phones and tablets, everything on the main screen that can be tapped glows in turn.
 - The opening: the player wakes up in the Sleep Pod to a message from the Pod AI.
 - Actions: sleep, rest, drink, add water to make oxygen, and switch the recycler on or off.
 - The log records what happens, with the time. A Game Over screen leads back to the main menu.

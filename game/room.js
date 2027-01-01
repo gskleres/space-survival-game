@@ -174,6 +174,21 @@ function pod(b) { // the room picture has it open; the shut one is laid over it
   if (b > 0) { g.globalAlpha = b; g.drawImage(A['room_' + K + '_pod_on'], x + dx, y + dy); g.globalAlpha = 1; }
 }
 
+/* ---------- what can be tapped ---------- */
+// On a touch screen every part that can be tapped glows in turn, in an order picked once per game. With a mouse they light up on hover instead.
+const touchy = matchMedia('(pointer:coarse)'); let starts = {};
+function pickGlows() {
+  const T = data.timing, order = Object.keys(NAMES); let at = T.fade_to_black; // the first one starts when the screen has finished fading in
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  starts = {}; for (const p of order) { starts[p] = at; at += T.glow_gap_min + Math.random() * (T.glow_gap_max - T.glow_gap_min); }
+}
+function glowOf(p, t) { // 0 to 1
+  if (calm) return .35; // steady when the device asks for less motion
+  const T = data.timing, out = x => 1 - (1 - x) ** 2; let a = t - starts[p]; if (!(a >= 0)) return 0;
+  a %= T.glow_in + T.glow_out + T.glow_wait;
+  return a < T.glow_in ? out(a / T.glow_in) : a < T.glow_in + T.glow_out ? 1 - out((a - T.glow_in) / T.glow_out) : 0;
+}
+
 /* ---------- frame ---------- */
 let t0 = 0, held = null;
 function render(t, force) {
@@ -185,7 +200,10 @@ function render(t, force) {
   paintMonitor(t); displays(t);
   // dust drifting through the good light
   for (let i = 0; i < 16; i++) { const x = X(R.sw * (.5 + .5 * rnd(i, 1)) + Math.sin(t * .3 + i) * 6), y = Y(R.sh * (.52 + .4 * ((rnd(i, 2) + t * .012 * (1 + rnd(i, 3))) % 1))); g.fillStyle = 'rgba(255,233,176,' + (.10 + .12 * Math.sin(t * .8 + i * 2) ** 2).toFixed(2) + ')'; g.fillRect(x, y, 1, 1); }
-  const p = hover || focus; if (p && $('veil').hidden) g.drawImage(glow[p === 'pod' && shutPod ? 'shut' : p], dx, dy);
+  if (!$('veil').hidden || !$('over').hidden) return;
+  const lit = hover || focus, wash = p => g.drawImage(glow[p === 'pod' && shutPod ? 'shut' : p], dx, dy);
+  if (touchy.matches) for (const p in starts) { const a = p === lit ? 0 : glowOf(p, t); if (a > 0) { g.globalAlpha = a; wash(p); } } g.globalAlpha = 1;
+  if (lit) wash(lit);
 }
 let last = 0; function tick(ms) { requestAnimationFrame(tick); if (ms - last < 32) return; last = ms; if (held === null && !$('room').hidden) render((ms - t0) / 1000); }
 
@@ -321,11 +339,12 @@ let opened = false;
 window.room = {
   async load(d) { data = d; stats = d.stats; say = d.text; NAMES = say.parts; await Promise.all([GameData.art(names, A), GameData.font()]); },
   open() { // shows the room for a new game, with the player still asleep
-    shutPod = true; busy = false; hover = focus = null; $('over').hidden = true; $('veil').hidden = true; $('keys').inert = false; size(); t0 = performance.now(); if (!opened) { opened = true; requestAnimationFrame(tick); }
+    shutPod = true; busy = false; hover = focus = null; $('over').hidden = true; $('veil').hidden = true; $('keys').inert = false; size(); pickGlows(); t0 = performance.now(); if (!opened) { opened = true; requestAnimationFrame(tick); }
   },
   refresh() { labels(); if (!$('veil').hidden && part !== 'wake' && part !== 'log') fillPop(); }, // call after changing a number; the displays read it by themselves
   // for the checks in tests/
   where: p => { const m = shutPod ? shutIds : ids, all = []; for (let i = 0; i < m.length; i++) if (PART[m[i]] === p) { const x = i % R.w + dx, y = (i / R.w | 0) + dy; if (x > 1 && y > 1 && x < W - 2 && y < H - 2) all.push([x, y]); } const q = all[all.length >> 1]; return [(q[0] + .5) * S, (q[1] + .5) * S]; }, // a point on a part
+  glows: () => starts, glowOf,
   spots: () => spots, mon: () => [(monBox[0] + dx) * S, (monBox[1] + dy) * S, (monBox[2] + dx + 1) * S, (monBox[3] + dy + 1) * S], gaps: () => { let n = 0; for (const along of [R.w]) for (let a = 0; a < (along === 1 ? R.h : R.w); a++) { let first = -1, last = -1, c = 0; for (let b = 0; b < (along === 1 ? R.w : R.h); b++) { const i = along === 1 ? a * R.w + b : b * R.w + a; if (ids[i] === 16) { if (first < 0) first = b; last = b; c++; } } if (c) n += last - first + 1 - c; } return n; }, lid: v => { shutPod = !!v; },  hold(t, b, h) { held = t; hover = h || null; render(t, b); }, go() { held = null; }, flicks, light
 };
 })();
