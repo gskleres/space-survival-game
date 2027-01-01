@@ -1,0 +1,16 @@
+id,value,what it does
+day_hours,40,Hours in the planet's day
+start_hour,11,The hour on the clock when the player wakes up on day 1
+start_minute,58,The minute on the clock when the player wakes up on day 1
+oxygen_awake,2,Minutes it takes to use 1 liter of oxygen while awake
+oxygen_asleep,4,Minutes it takes to use 1 liter of oxygen while asleep
+oxygen_death,3,Minutes the player lives once the oxygen display reaches 0
+water_to_oxygen,50,Liters of oxygen made from each 0.1 liter of water
+drink_lowers,48,How much thirst each 0.1 liter of water takes away
+recycler_power,1,kWh the recycler uses for every 100 liters of oxygen used
+solar_power,0.25,kWh the solar panel makes in an hour of daylight
+daylight_starts,10,The hour daylight starts
+daylight_ends,30,The hour daylight ends
+action_minutes,1,Minutes it takes to drink or add water or flip the recycler switch
+sleep_minutes,420,How long the Sleep button offers at first in minutes
+rest_minutes,60,How long the Rest button offers at first in minutes

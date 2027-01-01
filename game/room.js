@@ -1,27 +1,26 @@
 // The main screen, inside the pod. The room is drawn art; the numbers, monitor picture, highlights and pop-ups are live.
 (() => {
 'use strict';
-/* ---------- what the displays show: the numbers live in the game's state, which starts out as data/stats.csv ---------- */
-const LIFE = ['health', 'oxygen', 'hunger', 'thirst', 'energy', 'exhaustion'], SHIP = ['fuel', 'hull'], STORES = ['food', 'water', 'first_aid'];
-const PICTURE = { health: 'heart', oxygen: 'air', hunger: 'food', thirst: 'drop', energy: 'bolt', exhaustion: 'sleep', fuel: 'fuel', hull: 'hull' };
-let stats, state, LOG;
-const shown = id => Math.floor(state[id]); // numbers are kept with their fractions and always shown rounded down
-const reading = id => [stats[id].name, PICTURE[id], shown(id)];
-const NUM = '#9ad6ee', DIM = '#274b55';
+/* ---------- what the displays show: the numbers of the game being played are in Play.state ---------- */
+let data, say, stats, NAMES = {};
+const now = () => Play.state, shown = id => Math.floor(now()[id]); // numbers are kept with their fractions and shown rounded down
+const thirst = () => Rules.thirstLabel(data, now()).name;
+const NUM = '#9ad6ee';
 
 /* ---------- where things sit in each version of the room (art pixels) ---------- */
 const ROOMS = {
-  L: { w: 470, h: 260, ox: 75, oy: 40, sw: 320, sh: 180, mon: [268, 66], lsS: [7, 5, 123, 28], cols: 3, stS: [[161, 7, 187, 26], [224, 7, 250, 26], [288, 7, 314, 26]], shpS: [237, 116, 313, 128], pod: [61, 158, 152, 78] },
-  P: { w: 350, h: 500, ox: 85, oy: 55, sw: 180, sh: 360, mon: [168, 106], lsS: [5, 5, 69, 44], cols: 2, stS: [[77, 5, 106, 24], [113, 5, 142, 24], [149, 5, 177, 24]], shpS: [120, 172, 176, 195], pod: [71, 287, 190, 128], tall: true }
+  L: { w: 470, h: 260, ox: 75, oy: 40, sw: 320, sh: 180, mon: [268, 66], lsS: [7, 5, 123, 28], stS: [[161, 7, 187, 26], [224, 7, 250, 26], [288, 7, 314, 26]], shpS: [237, 116, 313, 128], pod: [61, 158, 152, 78] },
+  P: { w: 350, h: 500, ox: 85, oy: 55, sw: 180, sh: 360, mon: [168, 106], lsS: [5, 5, 69, 44], stS: [[77, 5, 106, 24], [113, 5, 142, 24], [149, 5, 177, 24]], shpS: [120, 172, 176, 195], pod: [71, 287, 190, 128], tall: true }
 };
 // ids in the map picture (red channel / 10) -> the part they belong to
 const PART = { 1: 'life', 2: 'life', 3: 'food', 4: 'food', 5: 'water', 6: 'water', 7: 'aid', 8: 'aid', 9: 'ship', 10: 'ship', 11: 'log', 12: 'log', 17: 'log', 13: 'pod' };
-const NAMES = { life: 'Life Support', food: 'Food', water: 'Water', aid: 'First Aid', pod: 'Stasis Pod', log: 'Communications Log', ship: 'Ship Status' };
+
 
 /* ---------- small pixel lettering ---------- */
 const F = {}; // each letter: rows from the top of a capital down to the tail of a g
 `L #... #... #... #... #... #... ####|S .### #... #... .##. ...# ...# ###.|F #### #... #... ###. #... #... #...|W #...# #...# #...# #.#.# #.#.# ##.## #...#|A .##. #..# #..# #### #..# #..# #..#|C .### #... #... #... #... #... .###|D ###. #..# #..# #..# #..# #..# ###.
 i # . # # # # #|f .## .#. ### .#. .#. .#. .#.|e .... .... .##. #..# #### #... .###|u .... .... #..# #..# #..# #..# .###|p .... .... ###. #..# #..# #..# ###. #... #...|o .... .... .##. #..# #..# #..# .##.|r ... ... #.# ##. #.. #.. #..|t .#. .#. ### .#. .#. .#. .##|d ...# ...# .### #..# #..# #..# .###|a .... .... .##. ...# .### #..# .###|m ..... ..... ####. #.#.# #.#.# #.#.# #.#.#|n .... .... ###. #..# #..# #..# #..#|c .... .... .### #... #... #... .###|s .... .... .### #... .##. ...# ###.|h #... #... ###. #..# #..# #..# #..#|y .... .... #..# #..# #..# .### ...# ...# .##.|g .... .... .### #..# #..# .### ...# ...# .##.
+H #..# #..# #..# #### #..# #..# #..#|T ##### ..#.. ..#.. ..#.. ..#.. ..#.. ..#..|V #...# #...# #...# #...# .#.#. .#.#. ..#..|l #. #. #. #. #. #. .#|v ... ... #.# #.# #.# #.# .#.
 0 ### #.# #.# #.# #.# #.# ###|1 .#. ##. .#. .#. .#. .#. ###|2 ### ..# ..# ### #.. #.. ###|3 ### ..# ..# .## ..# ..# ###|4 #.# #.# #.# ### ..# ..# ..#|5 ### #.. #.. ### ..# ..# ###|6 ### #.. #.. ### #.# #.# ###|7 ### ..# ..# ..# .#. .#. .#.|8 ### #.# #.# ### #.# #.# ###|9 ### #.# #.# ### ..# ..# ###`.split(/[|\n]/).forEach(l => { const p = l.split(' '); F[p[0]] = p.slice(1); });
 const BOLD = `.###. ##.## ##.## ##.## ##.## ##.## .###.|..##. .###. ..##. ..##. ..##. ..##. .####|####. ...## ...## .###. ##... ##... #####|####. ...## ...## .###. ...## ...## ####.|##.## ##.## ##.## ##### ...## ...## ...##|##### ##... ##... ####. ...## ...## ####.|.###. ##... ##... ####. ##.## ##.## .###.|##### ...## ...## ..##. ..##. .##.. .##..|.###. ##.## ##.## .###. ##.## ##.## .###.|.###. ##.## ##.## .#### ...## ...## .###.`.split('|').map(l => l.split(' '));
 const ICON = {
@@ -55,7 +54,7 @@ function readMap() {
     const p = PART[id]; if (id === 12) grow('scr', i); if (id === 17) grow('lamp', i); if (p) { const X = i % R.w, Y = i / R.w | 0, b = box[p] || (box[p] = [X, Y, X, Y]); b[0] = Math.min(b[0], X); b[1] = Math.min(b[1], Y); b[2] = Math.max(b[2], X); b[3] = Math.max(b[3], Y); } }
   for (let i = 0; i < uv.length; i += 3) for (let k = 0; k < 2; k++) uv[i + 1 + k] = clamp(Math.floor((uv[i + 1 + k] - lo[k]) / (hi[k] - lo[k]) * R.mon[k]), 0, R.mon[k] - 1);
   logBox = box.scr; lampBox = box.lamp; boxes = box; monBox = [1e9, 1e9, 0, 0]; for (let q = 0; q < uv.length; q += 3) { const X = uv[q] % R.w, Y = uv[q] / R.w | 0; monBox = [Math.min(monBox[0], X), Math.min(monBox[1], Y), Math.max(monBox[2], X), Math.max(monBox[3], Y)]; }
-  // the stasis pod's control panel counts as part of the pod
+  // the Sleep Pod's control panel counts as part of the pod
   { const b = box.pod; for (let Y = Math.round(b[1] + (b[3] - b[1]) * .45); Y <= b[3]; Y++) { let f = -1, l = -1; for (let X = b[0]; X <= b[2]; X++) if (ids[Y * R.w + X] === 13) { if (f < 0) f = X; l = X; } for (let X = f; f >= 0 && X <= l; X++) ids[Y * R.w + X] = 13; } }
   // a highlight for each part: a light wash and a bright edge
   glow = {}; shutIds = new Uint8Array(R.w * R.h);
@@ -76,7 +75,7 @@ function readMap() {
 }
 
 function labels() { // what a screen reader says for each part
-  const say = ids => ': ' + ids.map(id => stats[id].name + ' ' + shown(id)).join(', '), more = { food: ': ' + shown('food'), water: ': ' + shown('water'), aid: ': ' + shown('first_aid'), life: say(LIFE), ship: say(['day', ...SHIP]) };
+  const s = now(), more = { water: `: ${s.water.toFixed(1)}`, life: `: ${stats.oxygen.name} ${shown('oxygen')}${thirst() ? ', ' + thirst() : ''}`, ship: `: ${say.screen.time} ${Rules.clockText(data, s.time)}, ${stats.power.name} ${shown('power')}` };
   for (const b of $('keys').children) b.setAttribute('aria-label', NAMES[b.dataset.part] + (more[b.dataset.part] || ''));
 }
 
@@ -85,8 +84,8 @@ const text = (s, x, y, col) => { g.fillStyle = col; for (const ch of s) { if (ch
 const bold = (n, x, y, col) => { g.fillStyle = col; for (const ch of String(n)) { BOLD[ch].forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') g.fillRect(x + i, y + j, 1, 1); }); x += 6; } return x; };
 const width = s => [...s].reduce((n, ch) => n + (ch === ' ' ? 3 : F[ch][0].length + 1), -1);
 const icon = (n, x, y, col) => { g.fillStyle = col; ICON[n].split(' ').forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') g.fillRect(x + i, y + j, 1, 1); }); };
-function seg(n, x, y) { // one large display digit, 8 x 13, with its unlit bars faintly visible
-  const bars = { a: [1, 0, 6, 2], b: [6, 1, 2, 5], c: [6, 7, 2, 5], d: [1, 11, 6, 2], e: [0, 7, 2, 5], f: [0, 1, 2, 5], g: [1, 5, 6, 2] };
+function seg(n, x, y, w = 8) { // one large display digit, 13 tall, with its unlit bars faintly visible
+  const bars = { a: [1, 0, w - 2, 2], b: [w - 2, 1, 2, 5], c: [w - 2, 7, 2, 5], d: [1, 11, w - 2, 2], e: [0, 7, 2, 5], f: [0, 1, 2, 5], g: [1, 5, w - 2, 2] };
   for (const b in bars) { g.fillStyle = '#0f2027'; g.fillRect(x + bars[b][0], y + bars[b][1], bars[b][2], bars[b][3]); }
   if (n !== null) for (const b of SEG[n]) { g.fillStyle = NUM; g.fillRect(x + bars[b][0], y + bars[b][1], bars[b][2], bars[b][3]); }
 }
@@ -140,28 +139,54 @@ function light(t) {
   return Math.round(b * 6) / 6;
 }
 
-/* ---------- the stat icons on a display, and where they are for tooltips ---------- */
+/* ---------- the numbers on each display, and where they are for tooltips ---------- */
 let spots = [];
-function stat(id, x, y, named) { const s = reading(id); icon(s[1], x, y, NUM); const e = s[2] > 99 ? text(String(s[2]), x + 11, y, NUM) : bold(s[2], x + 11, y, NUM); // three thin digits take the room of two bold ones
-  if (named) spots.push({ name: s[0], icon: s[1], x0: x - 2, y0: y - 2, x1: Math.max(e, x + 23), y1: y + 9 }); }
+function clock(x, y) { // DD:HH:MM; gives back where it ends
+  for (const [i, n] of Rules.clockText(data, now().time).split(':').entries()) { if (i) { g.fillStyle = NUM; g.fillRect(x, y + 1, 1, 2); g.fillRect(x, y + 4, 1, 2); x += 2; } x = bold(n, x, y, NUM); }
+  return x - 1;
+}
+const clockWidth = () => Rules.clockText(data, now().time).replace(/:/g, '').length * 6 + 3;
 function displays(t) {
   spots = [];
-  const L = R.lsS, rows = LIFE.length / R.cols, cw = (L[2] - L[0]) / R.cols, rh = (L[3] - L[1]) / rows, order = R.tall ? [0, 1, 2, 3, 4, 5] : [0, 2, 4, 1, 3, 5]; // pairs stay together: health and oxygen, hunger and thirst, energy and exhaustion
-  order.forEach((k, i) => stat(LIFE[k], X(L[0] + (i % R.cols) * cw + (cw - 23) / 2), Y(L[1] + Math.floor(i / R.cols) * rh + (rh - 7) / 2)));
-  STORES.forEach((id, i) => { const d = R.stS[i], s = String(shown(id)).padStart(2, '0'), x = X((d[0] + d[2]) / 2) - 9, y = Y((d[1] + d[3]) / 2) - 6; [...s].forEach((n, k) => seg(+n, x + k * 10, y)); });
-  const h = R.shpS, day = 'Day ' + shown('day');
-  if (R.tall) { text(day, X((h[0] + h[2]) / 2) - (width(day) >> 1), Y(h[1] + 2), NUM); SHIP.forEach((s, i) => stat(s, X(h[0] + 4 + i * 27), Y(h[1] + 13), true)); }
-  else { const w = width(day), left = w > 25 ? 0 : 1, x0 = Math.max(26, left + w + 2), gap = Math.min(26, 54 - x0); text(day, X(h[0] + left), Y(h[1] + 3), NUM); SHIP.forEach((s, i) => stat(s, X(h[0] + x0 + i * gap), Y(h[1] + 3), true)); } // a longer day number moves the rest along
-  // the comms set: a voice trace on its little screen, and a light that blinks when there are messages
+  // life support: liters of oxygen, and how thirsty the player feels
+  const L = R.lsS, words = thirst().split(' '), rows = words.length > 1 ? [words.slice(0, -1).join(' '), words[words.length - 1]] : words[0] ? [words[0]] : [];
+  const [ox, oy, tx, ty] = R.tall ? [4, 4, 4, 21] : [5, 8, 46, 8];
+  icon('air', X(L[0] + ox), Y(L[1] + oy), NUM); bold(shown('oxygen'), X(L[0] + ox + 11), Y(L[1] + oy), NUM);
+  icon('drop', X(L[0] + tx), Y(L[1] + ty), NUM); rows.forEach((w, i) => text(w, X(L[0] + tx + 11), Y(L[1] + ty - (rows.length > 1 ? 5 : 0) + i * 10), NUM));
+  // the stores: food and first aid aren't in the game yet, so their displays stay dark
+  R.stS.forEach((d, i) => { const x = X((d[0] + d[2]) / 2), y = Y((d[1] + d[3]) / 2) - 6;
+    if (i !== 1) { seg(null, x - 9, y); seg(null, x + 1, y); return; }
+    const [whole, part] = now().water.toFixed(1).split('.'); [...whole.padStart(2, '0')].forEach((n, k) => seg(+n, x - 11 + k * 7, y, 6)); g.fillStyle = NUM; g.fillRect(x + 3, y + 11, 2, 2); seg(+part, x + 6, y, 6); });
+  // ship status: the clock and the power
+  const h = R.shpS, cw = clockWidth(), p = String(shown('power')), spot = (name, ic, x0, y0, x1) => spots.push({ name, icon: ic, x0: x0 - 2, y0: y0 - 2, x1: x1 + 1, y1: y0 + 9 });
+  const power = (x, y, thin) => { icon('bolt', x, y, NUM); spot(stats.power.name, 'bolt', x, y, (thin ? text(p, x + 10, y, NUM) : bold(p, x + 10, y, NUM)) - 1); };
+  if (R.tall) { const mid = X((h[0] + h[2]) / 2), x = mid - (cw >> 1); spot(say.screen.time, null, x, Y(h[1] + 2), clock(x, Y(h[1] + 2))); power(mid - (10 + p.length * 6 >> 1), Y(h[1] + 13)); }
+  else { const x = X(h[0] + 1), y = Y(h[1] + 3), thin = cw > 40 && p.length > 2; spot(say.screen.time, null, x, y, clock(x, y)); power(X(h[2] - 1) - 10 - p.length * (thin ? 4 : 6), y, thin); }
+  // the comms set: a voice trace on its little screen, and a light that blinks when there are new messages
   const b = logBox; if (b) { const x0 = b[0] + dx, x1 = b[2] + dx, my = Math.round((b[1] + b[3]) / 2) + dy, hh = Math.max(1, (b[3] - b[1] >> 1) - 1); for (let x = x0 + 1; x < x1; x += 2) { const k = calm ? .4 : Math.abs(Math.sin(x * .7 + t * 1.3) * Math.sin(x * .23 - t * .6)), a = Math.round(k * hh); g.fillStyle = k > .5 ? NUM : '#3d6c74'; g.fillRect(x, my - a, 1, a * 2 + 1); } }
-  if (lampBox && (calm || t % 2.4 < .5)) { g.fillStyle = '#ff5a3a'; g.fillRect(lampBox[0] + dx, lampBox[1] + dy, lampBox[2] - lampBox[0] + 1, lampBox[3] - lampBox[1] + 1); }
+  if (lampBox && Play.unread && (calm || t % 2.4 < .5)) { g.fillStyle = '#ff5a3a'; g.fillRect(lampBox[0] + dx, lampBox[1] + dy, lampBox[2] - lampBox[0] + 1, lampBox[3] - lampBox[1] + 1); }
 }
 
-/* ---------- the stasis pod: open and empty, or shut with someone inside ---------- */
+/* ---------- the Sleep Pod: open and empty, or shut with someone inside ---------- */
 let shutPod = false;
 function pod(b) { // the room picture has it open; the shut one is laid over it
   if (!shutPod) return; const [x, y] = R.pod; g.drawImage(A['room_' + K + '_pod_off'], x + dx, y + dy);
   if (b > 0) { g.globalAlpha = b; g.drawImage(A['room_' + K + '_pod_on'], x + dx, y + dy); g.globalAlpha = 1; }
+}
+
+/* ---------- what can be tapped ---------- */
+// On a touch screen every part that can be tapped glows in turn, in an order picked once per game. With a mouse they light up on hover instead.
+const touchy = matchMedia('(pointer:coarse)'); let starts = {};
+function pickGlows() {
+  const T = data.timing, order = Object.keys(NAMES); let at = T.fade_to_black; // the first one starts when the screen has finished fading in
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  starts = {}; for (const p of order) { starts[p] = at; at += T.glow_gap_min + Math.random() * (T.glow_gap_max - T.glow_gap_min); }
+}
+function glowOf(p, t) { // 0 to 1
+  if (calm) return .35; // steady when the device asks for less motion
+  const T = data.timing, out = x => 1 - (1 - x) ** 2; let a = t - starts[p]; if (!(a >= 0)) return 0;
+  a %= T.glow_in + T.glow_out + T.glow_wait;
+  return a < T.glow_in ? out(a / T.glow_in) : a < T.glow_in + T.glow_out ? 1 - out((a - T.glow_in) / T.glow_out) : 0;
 }
 
 /* ---------- frame ---------- */
@@ -175,9 +200,12 @@ function render(t, force) {
   paintMonitor(t); displays(t);
   // dust drifting through the good light
   for (let i = 0; i < 16; i++) { const x = X(R.sw * (.5 + .5 * rnd(i, 1)) + Math.sin(t * .3 + i) * 6), y = Y(R.sh * (.52 + .4 * ((rnd(i, 2) + t * .012 * (1 + rnd(i, 3))) % 1))); g.fillStyle = 'rgba(255,233,176,' + (.10 + .12 * Math.sin(t * .8 + i * 2) ** 2).toFixed(2) + ')'; g.fillRect(x, y, 1, 1); }
-  const p = hover || focus; if (p && $('veil').hidden) g.drawImage(glow[p === 'pod' && shutPod ? 'shut' : p], dx, dy);
+  if (!$('veil').hidden || !$('over').hidden) return;
+  const lit = hover || focus, wash = p => g.drawImage(glow[p === 'pod' && shutPod ? 'shut' : p], dx, dy);
+  if (touchy.matches) for (const p in starts) { const a = p === lit ? 0 : glowOf(p, t); if (a > 0) { g.globalAlpha = a; wash(p); } } g.globalAlpha = 1;
+  if (lit) wash(lit);
 }
-let last = 0; function tick(now) { requestAnimationFrame(tick); if (now - last < 32) return; last = now; if (held === null) render((now - t0) / 1000); }
+let last = 0; function tick(ms) { requestAnimationFrame(tick); if (ms - last < 32) return; last = ms; if (held === null && !$('room').hidden) render((ms - t0) / 1000); }
 
 /* ---------- pointer, tooltips, pop-ups ---------- */
 const at = e => { const x = Math.floor(e.clientX / S), y = Math.floor(e.clientY / S), i = (y - dy) * R.w + x - dx, inside = x - dx >= 0 && x - dx < R.w && y - dy >= 0 && y - dy < R.h; return { x, y, part: inside ? PART[(shutPod ? shutIds : ids)[i]] || null : null, spot: spots.find(s => x >= s.x0 && x <= s.x1 && y >= s.y0 && y <= s.y1) }; };
@@ -209,51 +237,114 @@ stage.addEventListener('pointerdown', e => { wasHold = false; if (e.pointerType 
 const lift = e => { if (e.pointerType !== 'touch') return; clearTimeout(press); hover = null; hideTip(); };
 stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel', lift);
 cv.addEventListener('click', e => { if (wasHold) { wasHold = false; return; } const a = at(e); hideTip(); if (a.part) open(a.part, null); });
+/* ---------- pop-ups ---------- */
+const make = (tag, cls, words) => { const e = document.createElement(tag); if (cls) e.className = cls; if (words !== undefined) e.textContent = words; if (tag === 'button') e.type = 'button'; return e; };
+let part = null, amounts = {}, busy = false; // the pop-up that is open, and the amounts chosen in it
 function open(p, by) {
-  if (p === 'pod') { shutPod = !shutPod; return; } // for now a click switches between the two
-  from = by || document.querySelector('#keys [data-part=' + p + ']'); hover = null; hideTip(); $('name').textContent = NAMES[p]; const b = $('body'); b.textContent = '';
-  $('pop').classList.toggle('big', p === 'life'); if (p === 'life') lifeOverlay(b);
-  if (p === 'log') { const add = (s, c) => { const q = document.createElement('p'); q.textContent = s; if (c) q.className = c; b.append(q); }; add('Day ' + shown('day'), 'day'); LOG.forEach(s => add(s)); }
-  $('veil').hidden = false; $('keys').inert = true; place(); (by ? $('close') : $('pop')).focus();
+  if (busy) return; const s = now();
+  if (p === 'pod' && !s.awake) { Play.wake(); shutPod = false; p = 'wake'; }
+  from = by || document.querySelector('#keys [data-part=' + (p === 'wake' ? 'pod' : p) + ']'); hover = null; hideTip(); part = p; amounts = {}; $('name').textContent = p === 'wake' ? say.wake.speaker : NAMES[p];
+  $('pop').classList.toggle('big', p === 'life'); $('pop').classList.toggle('said', p === 'wake');
+  $('veil').hidden = false; $('keys').inert = true; fillPop(); place(); (by && p !== 'wake' ? $('close') : $('pop')).focus({ preventScroll: true });
+  if (p === 'log') { Play.unread = false; $('pop').scrollTop = 1e6; }
 }
-// Life support up close: the same screen, large, with one tile per stat
-let tipTimer = 0; const lit = q => { for (const x of document.querySelectorAll('.stat.on')) x.classList.remove('on'); if (q) q.classList.add('on'); };
-function lifeOverlay(b) {
-  for (const [k0, [name, ic, v]] of LIFE.map(reading).entries()) {
-    const q = document.createElement('button'); q.type = 'button'; q.className = 'stat'; q.setAttribute('aria-label', name + ' ' + v);
-    const n = canvas(String(v).length * 6 - 1, 7), x = n.getContext('2d'); x.fillStyle = NUM; [...String(v)].forEach((ch, k) => BOLD[ch].forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') x.fillRect(k * 6 + i, j, 1, 1); }));
-    const c = iconCanvas(ic, NUM); c.className = 'i'; n.className = 'n'; q.style.setProperty('--wide', [0, 3, 1, 4, 2, 5][k0]); // three across, the pairs stack just as on the small screen
-    q.append(c, n); b.append(q);
-    const above = () => { const T = fillTip(name), t = q.getBoundingClientRect(), k = c.getBoundingClientRect(), w = T.offsetWidth, h = T.offsetHeight; T.style.left = clamp((t.left + t.right - w) / 2, 8, innerWidth - w - 8) + 'px'; T.style.top = Math.max(6, k.top - h - 8, t.top - h * .32) + 'px'; };
-    q.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') above(); });
-    q.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') hideTip(); });
-    q.addEventListener('focus', () => { if (q.matches(':focus-visible')) above(); }); q.addEventListener('blur', () => { if (tipAt === name) hideTip(); });
-    q.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; clearTimeout(tipTimer); q.dataset.at = performance.now(); lit(q); showTouchTip(name, null, e.clientX, e.clientY); });
-    const lift = e => { if (e.pointerType !== 'touch') return; e.stopPropagation(); clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, performance.now() - q.dataset.at < 380 ? 1500 : 0); }; // a quick tap leaves the name up for a moment
-    q.addEventListener('pointerup', lift); q.addEventListener('pointercancel', lift);
+function fillPop() {
+  const b = $('body'), had = b.contains(document.activeElement) ? document.activeElement.dataset.k : null; b.textContent = ''; FILL[part](b, now());
+  if (had) { const q = [...b.querySelectorAll('button:not(:disabled)')]; (q.find(e => e.dataset.k === had) || $('close')).focus({ preventScroll: true }); }
+}
+const line = (b, words) => b.append(make('p', '', words));
+const button = (words, k, f) => { const q = make('button', 'do', words); q.dataset.k = k; q.onclick = f; return q; };
+// Lets the player choose an amount with step buttons, then do something with it.
+function chooser(b, { id, first, most, steps, unit, show, note, go, act }) {
+  const box = make('div', 'choose'), value = make('output', 'much'), says = note && make('p', 'note'), at = () => amounts[id] = clamp(amounts[id] ?? first, 1, most), keys = [];
+  const draw = () => { value.textContent = show(at()); if (says) says.textContent = note(at()); for (const [q, n] of keys) q.disabled = n < 0 ? at() <= 1 : at() >= most; };
+  const add = n => { const q = button((n < 0 ? '-' : '+') + unit(Math.abs(n)), id + n, () => { amounts[id] = at() + n; draw(); if (q.disabled) $('pop').focus({ preventScroll: true }); }); q.classList.add('step'); keys.push([q, n]); box.append(q); };
+  steps.slice().reverse().forEach(n => add(-n)); box.append(value); steps.forEach(add); const q = button(go, id, () => act(at())); q.classList.add('go'); box.append(q); if (says) b.append(says); b.append(box); draw();
+}
+const TIME = { most: 2400, steps: [1, 10, 60], unit: n => n < 60 ? n + 'm' : n / 60 + 'h', show: n => (n / 60 | 0) + 'h ' + String(n % 60).padStart(2, '0') + 'm' };
+const WATER = { first: 5, steps: [1, 10], unit: n => n / 10 + 'L', show: n => Play.liters(n) + 'L' };
+function did() { if (now().dead) { shut(); gameOver(); } } // after something quick, the pop-up stays open and shows the new numbers
+const FILL = {
+  wake(b) {
+    b.append(make('p', '', '')); b.lastChild.append(make('i', '', say.wake.speaker), ' ' + say.wake.message);
+    const q = button('', 'next', () => {}); q.className = 'next'; q.setAttribute('aria-label', 'Continue'); const c = canvas(7, 9), x = c.getContext('2d'); x.fillStyle = '#f5d36a'; for (let i = 0; i < 5; i++) x.fillRect(i, i, 2, 9 - i * 2); q.append(c); b.append(q);
+  },
+  life: lifeOverlay,
+  food: b => line(b, say.screen.nothing_yet), aid: b => line(b, say.screen.nothing_yet),
+  water(b, s) {
+    line(b, Play.fill(say.screen.in_tank, { amount: s.water.toFixed(1) })); if (!s.awake) return; const most = Rules.mostDrink(s);
+    if (most) chooser(b, { ...WATER, id: 'drink', most, go: say.screen.drink, act: n => { Play.drink(n); did(); } }); else line(b, say.screen.no_water);
+  },
+  ship(b, s) {
+    const f = make('div', 'facts'); b.append(f); line(f, `${say.screen.time} ${Rules.clockText(data, s.time)}`); line(f, `${stats.power.name} ${(Math.floor(s.power * 10) / 10).toFixed(1)} kWh`);
+    line(f, Rules.daylight(data, s.time) ? Play.fill(say.screen.solar_day, { amount: data.rules.solar_power }) : say.screen.solar_night);
+    if (s.awake) chooser(b, { ...TIME, id: 'rest', first: data.rules.rest_minutes, go: say.screen.rest, act: n => skip(n, false) });
+  },
+  pod(b) { chooser(b, { ...TIME, id: 'sleep', first: data.rules.sleep_minutes, go: say.screen.sleep, act: n => skip(n, true) }); },
+  log(b) {
+    if (!Play.log.length) line(b, say.screen.log_empty);
+    for (const m of Play.log) { const q = make('p', 'entry'); q.append(make('span', 'when', Rules.clockText(data, m.time)), ' '); if (m.speaker) q.append(make('i', '', m.speaker), ' '); q.append(m.text); b.append(q); }
   }
+};
+const wait = s => new Promise(r => setTimeout(r, s * 1000));
+async function skip(minutes, asleep) { // sleeping and resting: the screen goes dark while the time passes, unless it's only a few minutes
+  if (busy) return; busy = true; shut(); const c = $('curtain'), dark = asleep || minutes >= 10; if (asleep) shutPod = true;
+  if (dark) { c.style.transitionDuration = '.5s'; if (asleep) await wait(.5); c.classList.add('down'); await wait(.7); }
+  Play[asleep ? 'sleep' : 'rest'](minutes); if (!now().dead) shutPod = false; if (dark) c.classList.remove('down'); busy = false;
+  if (now().dead) gameOver();
+}
+function gameOver() {
+  const s = now(), o = say.game_over; $('overTitle').textContent = o.title; $('overWhy').textContent = o[s.dead]; $('overTime').textContent = Play.fill(o.survived, { time: Rules.span(s.time - s.woke) });
+  $('overMenu').textContent = o.menu; $('over').hidden = false; $('keys').inert = true; $('overMenu').focus({ preventScroll: true });
+}
+// Life support up close: the same screen, large. Oxygen and its recycler, and how thirsty the player feels.
+let tipTimer = 0; const lit = q => { for (const x of document.querySelectorAll('.stat.on')) x.classList.remove('on'); if (q) q.classList.add('on'); };
+function tile(name, ic, big) { // an icon and its reading; the name shows on hover, or while it's touched
+  const q = make('button', 'stat'), c = iconCanvas(ic, NUM); q.dataset.k = ic; c.className = 'i'; q.setAttribute('aria-label', name + ' ' + (big.dataset.says || big.textContent)); q.append(c, big);
+  const beside = () => { const T = fillTip(name), t = q.getBoundingClientRect(), w = T.offsetWidth, h = T.offsetHeight; T.style.left = clamp(big.getBoundingClientRect().right + 14, 8, innerWidth - w - 8) + 'px'; T.style.top = (t.top + t.bottom - h) / 2 + 'px'; }; // beside the reading, clear of the buttons
+  q.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') beside(); });
+  q.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') hideTip(); });
+  q.addEventListener('focus', () => { if (q.matches(':focus-visible')) beside(); }); q.addEventListener('blur', () => { if (tipAt === name) hideTip(); });
+  q.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; clearTimeout(tipTimer); q.dataset.at = performance.now(); lit(q); showTouchTip(name, null, e.clientX, e.clientY); });
+  const lift = e => { if (e.pointerType !== 'touch') return; e.stopPropagation(); clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, performance.now() - q.dataset.at < 380 ? 1500 : 0); }; // a quick tap leaves the name up for a moment
+  q.addEventListener('pointerup', lift); q.addEventListener('pointercancel', lift); return q;
+}
+function lifeOverlay(b, s) {
+  const v = String(shown('oxygen')), n = canvas(v.length * 6 - 1, 7), x = n.getContext('2d'); x.fillStyle = NUM; [...v].forEach((ch, k) => BOLD[ch].forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') x.fillRect(k * 6 + i, j, 1, 1); })); n.className = 'n'; n.dataset.says = v;
+  const air = make('section'), body = make('section'), run = make('div', 'run'), W = say.screen; b.append(air, body);
+  air.append(tile(stats.oxygen.name, 'air', n), run); run.append(make('p', '', `${Play.fill(W.recycler, { percent: s.recycler })} ${s.recyclerOn ? s.powerOut ? W.no_power : W.on : W.off}`));
+  if (s.awake) {
+    run.append(button(s.recyclerOn ? W.turn_off : W.turn_on, 'flip', () => { Play.flip(); did(); })); const most = Rules.mostAdd(data, s);
+    if (most >= 1) chooser(air, { ...WATER, first: 1, id: 'add', most, note: n => Play.fill(W.makes_oxygen, { oxygen: n * data.rules.water_to_oxygen }), go: W.add_water, act: n => { Play.addWater(n); did(); } });
+    else line(air, Rules.mostDrink(s) ? W.oxygen_full : W.no_water);
+  }
+  body.append(tile(stats.thirst.name, 'drop', make('span', 'feel', thirst())));
 }
 function place() { // pop-ups open under the monitor, and the dimming leaves it alone
+  $('room').classList.toggle('low', innerHeight < 500);
   if ($('pop').classList.contains('big')) { // sized so icons and numbers land on whole pixels
-    const m = 10 * S + 16, st = $('pop').style, cols = innerWidth > innerHeight ? 3 : 2, w = Math.min(innerWidth - m, cols === 3 ? innerHeight * 1.5 : innerHeight * .75, 1100), h = Math.min(innerHeight - m, cols === 3 ? w * .66 : w * 1.45), head = 56, tw = (w - 40) / cols, th = (h - head - 40) / (6 / cols), u = Math.max(3, Math.floor(Math.min(tw * .50, th * .50) / 8));
-    $('veil').style.background = 'rgba(5,4,9,.72)'; $('veil').style.paddingTop = (innerHeight - h) / 2 + 'px'; st.setProperty('--w', w + 'px'); st.setProperty('--h', h + 'px'); st.setProperty('--cols', cols); $('pop').classList.toggle('three', cols === 3); st.setProperty('--u', u + 'px'); st.setProperty('--v', Math.max(2, Math.round(u * .62)) + 'px'); return;
+    const u = clamp(Math.floor(Math.min(innerWidth, innerHeight) * .0125), 4, 9), st = $('pop').style; st.setProperty('--u', u + 'px'); $('veil').style.background = 'rgba(5,4,9,.72)'; $('veil').style.paddingTop = 10 + 'px'; $('veil').style.paddingTop = Math.max(10, (innerHeight - $('pop').offsetHeight) / 2) + 'px'; return;
   }
   const v = $('veil').style, y0 = (monBox[1] + dy - 3) * S, y1 = (monBox[3] + dy + 4) * S, x0 = (monBox[0] + dx - 4) * S, x1 = (monBox[2] + dx + 5) * S; v.paddingTop = y1 + 8 + 'px';
   v.background = 'none'; const D = 'rgba(5,4,9,.66)', r = (x, y, w, h) => `linear-gradient(${D},${D}) ${x}px ${y}px/${Math.max(0, w)}px ${Math.max(0, h)}px no-repeat`; v.background = [r(0, 0, innerWidth, y0), r(0, y1, innerWidth, innerHeight - y1), r(0, y0, x0, y1 - y0), r(x1, y0, innerWidth - x1, y1 - y0)].join(',');
 }
 function shut() { clearTimeout(tipTimer); hideTip(); $('veil').hidden = true; $('keys').inert = false; if (from) from.focus(); }
-$('close').addEventListener('click', shut);
-$('veil').addEventListener('click', e => { if (e.target === $('veil')) shut(); });
-addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('veil').hidden) shut(); else hideTip(); } if (e.key === 'Tab' && !$('veil').hidden) { e.preventDefault(); const q = [$('close'), ...$('body').querySelectorAll('button')], k = q.indexOf(document.activeElement); q[(k + (e.shiftKey ? q.length - 1 : 1) + (k < 0 && e.shiftKey ? 1 : 0)) % q.length].focus(); } });
+$('close').addEventListener('click', shut); $('pop').addEventListener('click', () => { if (part === 'wake') shut(); }); // a tap anywhere on the message continues
+$('veil').addEventListener('click', e => { if (e.target === $('veil') && part !== 'wake') shut(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('veil').hidden) shut(); else hideTip(); } if (e.key === 'Tab' && !$('veil').hidden) { e.preventDefault(); const q = [...(part === 'wake' ? [] : [$('close')]), ...$('body').querySelectorAll('button:not(:disabled)')], k = q.indexOf(document.activeElement); q[(k + (e.shiftKey ? q.length - 1 : 1) + (k < 0 && e.shiftKey ? 1 : 0)) % q.length].focus(); } });
 
-addEventListener('resize', () => { if (!opened) return; size(); if (!$('veil').hidden) place(); if (held !== null) render(held, 0); });
+addEventListener('resize', () => { if (!opened || $('room').hidden) return; size(); if (!$('veil').hidden) place(); if (held !== null) render(held, 0); });
 const names = 'room_L_off room_L_on room_L_map room_L_shut room_L_pod_off room_L_pod_on room_P_off room_P_on room_P_map room_P_shut room_P_pod_off room_P_pod_on wreck_small sky far1 far2 ground'.split(' ');
 let opened = false;
 window.room = {
-  async load(data, numbers) { stats = data.stats; state = numbers; LOG = data.log; NAMES.food = stats.food.name; NAMES.water = stats.water.name; NAMES.aid = stats.first_aid.name; await Promise.all([GameData.art(names, A), GameData.font()]); },
-  open() { opened = true; size(); t0 = performance.now(); requestAnimationFrame(tick); },
-  refresh: labels, // call after changing a number; the displays read it by themselves
+  async load(d) { data = d; stats = d.stats; say = d.text; NAMES = say.parts; await Promise.all([GameData.art(names, A), GameData.font()]); },
+  open() { // shows the room for a new game, with the player still asleep
+    shutPod = true; busy = false; hover = focus = null; $('over').hidden = true; $('veil').hidden = true; $('keys').inert = false; size(); pickGlows(); t0 = performance.now(); if (!opened) { opened = true; requestAnimationFrame(tick); }
+  },
+  refresh() { labels(); if (!$('veil').hidden && part !== 'wake' && part !== 'log') fillPop(); }, // call after changing a number; the displays read it by themselves
   // for the checks in tests/
+  where: p => { const m = shutPod ? shutIds : ids, all = []; for (let i = 0; i < m.length; i++) if (PART[m[i]] === p) { const x = i % R.w + dx, y = (i / R.w | 0) + dy; if (x > 1 && y > 1 && x < W - 2 && y < H - 2) all.push([x, y]); } const q = all[all.length >> 1]; return [(q[0] + .5) * S, (q[1] + .5) * S]; }, // a point on a part
+  glows: () => starts, glowOf,
   spots: () => spots, mon: () => [(monBox[0] + dx) * S, (monBox[1] + dy) * S, (monBox[2] + dx + 1) * S, (monBox[3] + dy + 1) * S], gaps: () => { let n = 0; for (const along of [R.w]) for (let a = 0; a < (along === 1 ? R.h : R.w); a++) { let first = -1, last = -1, c = 0; for (let b = 0; b < (along === 1 ? R.w : R.h); b++) { const i = along === 1 ? a * R.w + b : b * R.w + a; if (ids[i] === 16) { if (first < 0) first = b; last = b; c++; } } if (c) n += last - first + 1 - c; } return n; }, lid: v => { shutPod = !!v; },  hold(t, b, h) { held = t; hover = h || null; render(t, b); }, go() { held = null; }, flicks, light
 };
 })();

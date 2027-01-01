@@ -1,0 +1,60 @@
+# The words on the main screen.
+# Text with a colon in it needs quotes around it: "Warning: hull breach"
+# Words in curly brackets, like {time}, are filled in by the game. Keep them as they are.
+
+# The message when the player wakes up. It also goes in the communications log.
+wake:
+  speaker: "Pod AI:"
+  message: Hello, Worker 232. You have been unconscious for 11.6 hours. My emergency sedative protocol downgraded your head trauma from potential death to deep sleep. It is strongly advised to buckle up next time.
+
+# What the communications log says. Temporary text, until the owner writes it.
+log:
+  slept: I slept for {time}.
+  rested: I rested for {time}.
+  drank: I drank {amount} liters of water.
+  added_water: I made {oxygen} liters of oxygen from {amount} liters of water.
+  recycler_on: I turned the recycler on.
+  recycler_off: I turned the recycler off.
+  thirst: I became {label}.
+  oxygen_out: The oxygen ran out.
+  power_out: The power ran out.
+
+# Names of the parts of the room
+parts:
+  life: Life Support
+  food: Food
+  water: Water
+  aid: First Aid
+  pod: Sleep Pod
+  log: Communications Log
+  ship: Ship Status
+
+# Buttons and short labels. Temporary text, until the owner writes it.
+screen:
+  sleep: Sleep
+  rest: Rest
+  drink: Drink
+  add_water: Add water
+  turn_on: Turn on
+  turn_off: Turn off
+  time: Time
+  in_tank: "{amount} liters in the tank"
+  recycler: "Recycler: {percent}%"
+  on: "On"
+  off: "Off"
+  no_power: No power
+  makes_oxygen: Makes {oxygen} liters of oxygen
+  oxygen_full: The oxygen store is full.
+  no_water: The water tank is empty.
+  solar_day: "Solar panel: {amount} kWh per hour"
+  solar_night: "Solar panel: no daylight"
+  nothing_yet: Nothing here yet.
+  log_empty: No messages.
+
+# The end of the game. Temporary text, until the owner writes it.
+game_over:
+  title: Game Over
+  oxygen: You ran out of oxygen.
+  thirst: You died of thirst.
+  survived: You survived for {time}.
+  menu: Main menu

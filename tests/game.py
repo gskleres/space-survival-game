@@ -6,7 +6,7 @@ from PIL import Image, ImageChops
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 page = lambda f: 'file://' + ROOT + '/build/' + f.replace(' ', '%20')
 SIZES = [(1280, 720, 1, 0), (390, 844, 3, 1), (844, 390, 3, 1), (820, 1180, 2, 1), (1024, 768, 1, 0), (320, 568, 2, 1), (1920, 1080, 1, 0)]
-ONLY = sys.argv[1:]  # sizes, playthrough or mistakes; all three if none is named
+ONLY = sys.argv[1:]  # sizes (or one width, like 390), rules, playthrough or mistakes; all of them if none is named
 problems = []
 def check(ok, what):
     if not ok: problems.append(what); print('  PROBLEM:', what)
@@ -17,13 +17,13 @@ def same(a, b): return ImageChops.difference(Image.open(a).convert('RGB'), Image
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome')
-    for w, h, d, touch in SIZES if not ONLY or 'sizes' in ONLY else []:
+    for w, h, d, touch in [q for q in SIZES if not ONLY or 'sizes' in ONLY or str(q[0]) in ONLY]:
         print(w, h)
         def tab(f):
             g = b.new_context(offline=True, viewport={'width': w, 'height': h}, device_scale_factor=d, has_touch=bool(touch)).new_page()
             g.on('pageerror', lambda e: check(False, f'{w}: page error: {e}')); g.goto(page(f)); return g
         g = tab('Voidflight.html'); g.wait_for_selector('body[data-ready]')
-        shot = lambda t, n: (t.screenshot(path=f'/tmp/{n}.png'), f'/tmp/{n}.png')[1]
+        shot = lambda t, n: (t.screenshot(path=f'/tmp/{n}_{w}.png'), f'/tmp/{n}_{w}.png')[1]
         tap = lambda s: g.tap(s) if touch else g.click(s)
 
         # the intro and menu look exactly like the approved mockup
@@ -33,16 +33,57 @@ with sync_playwright() as p:
             if s == 3: g.add_style_tag(content='#version{visibility:hidden}')
             check(same(shot(g, 'new'), shot(old, 'old')), f'{w}: scene {s} at {t} s differs from the mockup')
         g.add_style_tag(content='#version{visibility:visible!important}'); g.wait_for_timeout(50); g.screenshot(path=f'menu_{w}.png')
-        v = rect(g, '#version'); check(g.inner_text('#version') == '0.1' and inside(v, w, h) and v[2] > w - 30 and v[1] < 30, f'{w}: version number {v}')
+        v = rect(g, '#version'); check(g.inner_text('#version') == '0.2' and inside(v, w, h) and v[2] > w - 30 and v[1] < 30, f'{w}: version number {v}')
 
-        # Survive opens the main screen, which looks exactly like the approved mockup
-        tap('#survive'); g.wait_for_selector('#room', state='visible'); g.wait_for_timeout(1300)
-        check(g.evaluate('document.getElementById("intro").hidden'), f'{w}: the intro is still there')
-        old = tab('Voidflight main screen mockup.html'); old.wait_for_selector('body[data-ready]')
-        g.mouse.move(w / 2, 1); old.mouse.move(w / 2, 1)
-        for q in (g, old): q.evaluate('room.hold(5,0)')
-        g.screenshot(path=f'room_{w}.png')
-        g.evaluate('document.getElementById("testOpen").hidden=true'); check(same(shot(g, 'new'), shot(old, 'old')), f'{w}: the main screen differs from the mockup'); g.evaluate('document.getElementById("testOpen").hidden=false')
+        # a tap fast forwards one scene 10 times, without speeding up anything that flashes, and can't press a menu button
+        spot = rect(g, '#replay'); x, y = (spot[0] + spot[2]) / 2, (spot[1] + spot[3]) / 2
+        press = lambda: g.touchscreen.tap(x, y) if touch else g.mouse.click(x, y)
+        g.evaluate('intro.seek(0,1);intro.play()'); g.wait_for_timeout(300); s, t, beat, fast = g.evaluate('intro.state()'); check(not fast and abs(t - beat) < 1e-6, f'{w}: the intro is fast before a tap')
+        for n in range(3):
+            press(); g.wait_for_timeout(300); s, t, beat, fast = g.evaluate('intro.state()'); lead = g.evaluate('intro.scenes()[intro.state()[0]].len')
+            check(s == n and fast and t - beat > 1.5 and beat < 2, f'{w}: scene {n} did not fast forward: {s}, {t}, {beat}')
+            if n == 1: g.screenshot(path=f'fast_{w}.png')
+            g.wait_for_function(f'intro.state()[0]=={n + 1}', timeout=(lead / 10 + 2) * 1000); check(not g.evaluate('intro.state()[3]'), f'{w}: the fast forward did not stop after scene {n}')
+        for _ in range(8): press(); g.wait_for_timeout(150)
+        s, t, beat, fast = g.evaluate('intro.state()'); check(s == 3 and not fast and abs(t - beat) < 1e-6, f'{w}: taps on the appearing menu did something: {s}, {t}, {beat}')
+        g.evaluate('intro.seek(3,5)')
+
+        # Survive shows the difficulty levels, and one of them opens the main screen with the player asleep
+        tap('#survive'); check(inside(rect(g, '#menu'), w, h), f'{w}: the difficulty levels are cut off'); g.screenshot(path=f'levels_{w}.png')
+        tap('#back'); check(g.is_visible('#replay'), f'{w}: Back did not go back'); tap('#survive'); tap('[data-level=medium]')
+        g.wait_for_selector('#room', state='visible'); g.wait_for_timeout(1400); check(g.evaluate('document.getElementById("intro").hidden'), f'{w}: the intro is still there')
+        label = lambda k: g.get_attribute(f'#keys [data-part={k}]', 'aria-label')
+        def part(k): # taps a part in the drawing
+            x, y = g.evaluate('k=>room.where(k)', k)
+            g.touchscreen.tap(x, y) if touch else g.mouse.click(x, y); g.wait_for_timeout(80)
+        def fits(what):
+            r = rect(g, '#pop'); check(inside(r, w, h), f'{w}: {what} is cut off {r}'); g.screenshot(path=f'{what}_{w}.png')
+            check(g.evaluate('(()=>{const e=document.getElementById("pop");return e.scrollWidth<=e.clientWidth})()'), f'{w}: {what} scrolls sideways')
+            for q in g.query_selector_all('#pop button:visible'):
+                r = q.bounding_box(); check(r['height'] >= 44, f"{w}: a button in {what} is only {r['height']} tall")
+        # what can be tapped glows in turn on a touch screen, and only lights up on hover with a mouse
+        starts = g.evaluate('room.glows()'); order = sorted(starts, key=starts.get); gaps = [starts[q] - starts[o] for o, q in zip(order, order[1:])]
+        check(len(order) == 7 and abs(starts[order[0]] - 1.1) < 1e-6 and all(.2499 < q < .5001 for q in gaps), f'{w}: the glows start at {starts}')
+        got = [round(g.evaluate('([p,t])=>room.glowOf(p,t)', [order[0], 1.1 + t]), 3) for t in (-.1, 0, .25, .5, .75, 1, 2, 5, 5.25, 5.5)]
+        check(got == [0, 0, .75, 1, .25, 0, 0, 0, .75, 1], f'{w}: the first glow goes {got}')
+        g.mouse.move(w / 2, 1)
+        def frame(t): g.evaluate('t=>room.hold(t,0)', t); return g.evaluate('p=>{const [x,y]=room.where(p),c=document.querySelector("#room canvas"),r=c.getBoundingClientRect();return [...c.getContext("2d").getImageData((x-r.left)*c.width/r.width,(y-r.top)*c.height/r.height,1,1).data]}', 'pod')
+        up = starts['pod'] + .5 + 5; lit, dark = frame(up), frame(up + .6); check((lit[0] - dark[0] > 8) == bool(touch), f'{w}: the pod glowing {lit} and not {dark}'); frame(up); g.screenshot(path=f'glow_{w}.png')
+        g.evaluate('room.hold(5,0)'); g.screenshot(path=f'room_{w}.png'); g.evaluate('room.go()')
+        check(label('life') == 'Life Support: Oxygen 700' and label('water') == 'Water: 24.0' and label('ship') == 'Ship Status: Time 01:11:58, Power 50', f'{w}: the start is wrong: {label("life")}, {label("water")}, {label("ship")}')
+        for k in ['life', 'water', 'ship', 'food', 'aid', 'log']: # info only while asleep
+            part(k); check(g.is_visible('#pop') and not g.query_selector('#body button.do'), f'{w}: {k} offers an action while the player is asleep'); tap('#close')
+
+        # waking up
+        part('pod'); fits('wake'); check(g.inner_text('#body').strip().startswith('Pod AI: Hello, Worker 232. You have been unconscious for 11.6 hours.'), f'{w}: the message is wrong'); tap('#pop'); check(g.is_hidden('#veil'), f'{w}: tapping the message did not continue')
+        part('log'); fits('log'); check('01:11:58 Pod AI: Hello, Worker 232.' in g.inner_text('#body'), f'{w}: the message is not in the log'); tap('#close')
+
+        # every action
+        part('life'); fits('life'); tap('[data-k=flip]'); check('Off' in g.inner_text('.run'), f'{w}: the recycler did not turn off'); tap('[data-k=flip]'); tap('[data-k=add1]'); check('100 liters' in g.inner_text('.note'), f'{w}: two steps of water should make 100 L'); tap('[data-k=add]'); tap('#close')
+        part('water'); fits('water'); tap('[data-k=drink]'); tap('#close')
+        check(label('water') == 'Water: 23.3' and label('life') == 'Life Support: Oxygen 799' and '01:12:02' in label('ship'), f'{w}: after four actions: {label("life")}, {label("water")}, {label("ship")}')
+        part('ship'); fits('ship'); tap('[data-k=rest60]'); tap('[data-k=rest]'); g.wait_for_timeout(1700); check('01:14:02' in label('ship'), f'{w}: resting 2 hours: {label("ship")}')
+        part('pod'); fits('pod'); tap('[data-k=sleep]'); g.wait_for_timeout(2300); check('01:21:02' in label('ship') and g.is_hidden('#veil'), f'{w}: sleeping 7 hours: {label("ship")}')
 
         # the test panel
         parts = ['life', 'food', 'water', 'aid', 'log', 'ship']
@@ -50,20 +91,40 @@ with sync_playwright() as p:
         tap('#testOpen'); r = rect(g, '#test'); check(inside(r, w, h), f'{w}: the test panel is cut off {r}')
         for k in ['life', 'food', 'water', 'aid', 'ship']: check(apart(r, rect(g, f'#keys [data-part={k}]')), f'{w}: the test panel covers {k}')
         check(g.evaluate('(()=>{const e=document.getElementById("testRows");return e.scrollWidth<=e.clientWidth})()'), f'{w}: the test panel scrolls sideways')
-        g.fill('#test_health', '41.9'); g.fill('#test_food', '150'); g.press('#test_food', 'Tab')
-        check(g.input_value('#test_food') == '99', f'{w}: food above its max became ' + g.input_value('#test_food'))
-        tap('[aria-label="Raise Water"]'); tap('[aria-label="Lower First Aid"]')
-        label = lambda k: g.get_attribute(f'#keys [data-part={k}]', 'aria-label')
-        check('Health 41,' in label('life') and label('food') == 'Food: 99' and label('water') == 'Water: 10' and label('aid') == 'First Aid: 1', f'{w}: numbers did not follow the test panel')
-        for k in ['health', 'oxygen', 'hunger', 'thirst', 'energy', 'exhaustion', 'fuel', 'hull']: g.fill('#test_' + k, '100')
-        g.fill('#test_day', '999'); g.evaluate('room.hold(5,0)'); g.screenshot(path=f'panel_{w}.png')
-        tap('#testClose'); check(g.evaluate('document.getElementById("test").hidden'), f'{w}: the test panel did not close')
-        life = rect(g, '#keys [data-part=life]'); x, y = (life[0] + life[2]) / 2, (life[1] + life[3]) / 2
-        g.touchscreen.tap(x, y) if touch else g.mouse.click(x, y)
-        g.wait_for_timeout(80); check(g.inner_text('#name') == 'Life Support', f'{w}: life support did not open'); g.screenshot(path=f'life_{w}.png')
-        for i in range(6): check(g.evaluate('i=>{const s=document.querySelectorAll(".stat")[i],r=s.getBoundingClientRect(),n=s.querySelector(".n").getBoundingClientRect();return n.left>=r.left&&n.right<=r.right}', i), f'{w}: a big number does not fit')
-        tap('#close'); tap('#testOpen'); tap('#testReset'); check(label('food') == 'Food: 12' and 'Day 1,' in label('ship'), f'{w}: Reset did not work')
+        g.fill('#test_oxygen', '41.9'); g.fill('#test_water', '150'); g.press('#test_water', 'Tab'); check(g.input_value('#test_water') == '99.9', f'{w}: water above its max became ' + g.input_value('#test_water'))
+        tap('[aria-label="Lower Day"]'); tap('[aria-label="Raise Day"]'); g.fill('#test_hour', '39'); g.fill('#test_minute', '59'); g.fill('#test_thirst', '3600'); g.fill('#test_power', '999'); g.press('#test_power', 'Tab')
+        check(label('life') == 'Life Support: Oxygen 41, Critically Dehydrated' and label('ship') == 'Ship Status: Time 02:39:59, Power 999', f'{w}: numbers did not follow the test panel: {label("life")}, {label("ship")}')
+        g.fill('#test_oxygen', '999'); g.evaluate('room.hold(5,0)'); g.screenshot(path=f'panel_{w}.png'); g.evaluate('room.go()')
+        tap('#testReset'); check(label('water') == 'Water: 24.0' and '01:11:58' in label('ship'), f'{w}: Reset did not work'); g.fill('#test_oxygen', '1'); g.fill('#test_water', '0'); tap('#testClose'); check(g.is_hidden('#test'), f'{w}: the test panel did not close')
+
+        # losing, and back to the menu for another game
+        part('ship'); tap('[data-k=rest]'); g.wait_for_timeout(1900); check(g.is_visible('#over') and 'ran out of oxygen' in g.inner_text('#overWhy'), f'{w}: no Game Over'); g.screenshot(path=f'over_{w}.png')
+        tap('#overMenu'); g.wait_for_timeout(5200); check(g.is_visible('#survive') and g.is_hidden('#room'), f'{w}: the menu did not come back'); tap('#survive'); tap('[data-level=brutal]'); g.wait_for_timeout(2600)
+        check(g.evaluate('room.glows()') != starts, f'{w}: the second game glows in the same order')
+        check(label('water') == 'Water: 6.0' and label('life') == 'Life Support: Oxygen 500' and g.evaluate('Play.log.length') == 0 and not g.evaluate('Play.state.awake'), f'{w}: the second game did not start fresh')
         g.context.close(); old.context.close()
+
+    if not ONLY or 'rules' in ONLY:
+        # the rules, against examples worked out by hand
+        print('rules'); g = b.new_page(); g.goto(page('Voidflight.html')); g.wait_for_selector('body[data-ready]')
+        g.evaluate('data=>{}', 0); g.evaluate('window.DATA=GameData.parse(PACKED.data).data')
+        def game(level, js, **start): return g.evaluate('([level,start,js])=>{const d=DATA,s=Object.assign(Rules.begin(d,level),start),notes=[],note=(id,v)=>notes.push([id,v&&v.label,s.time]);return new Function("d","s","note","notes",js)(d,s,note,notes)}', [level, start, js])
+        def equal(got, want, what): check(got == want, f'{what}: got {got}, expected {want}'); print('  ', what, '->', got)
+        equal(game('easy', 'Rules.pass(d,s,4,true);const a=s.oxygen;Rules.pass(d,s,40,true);return [a,s.oxygen]', oxygen=500), [499.9, 498.9], 'easy, asleep, 500 L, after 4 and 44 minutes')
+        for level, lost in [('easy', 99), ('medium', 297), ('hard', 495), ('brutal', 693)]:
+            equal(game(level, 'const p=s.power;for(const [m,a] of [[780,false],[420,true],[780,false],[420,true]])Rules.pass(d,s,m,a);return [999-s.oxygen,Math.round((500+5-s.power)*1000)/1000]', oxygen=999, power=500), [lost, 9.9], f'{level}: oxygen lost and power used by the recycler in a planet day with 14 hours of sleep')
+        equal(game('easy', 's.recyclerOn=false;Rules.pass(d,s,60,false);return [s.oxygen,Math.round(s.power*1e6)/1e6]', power=0), [770, 0.25], 'an hour awake in daylight with the recycler off')
+        equal(game('easy', 'Rules.pass(d,s,60,false);return [s.oxygen,notes.length]', power=0, time=32 * 60), [770, 0], 'an hour at night without power')
+        equal(game('easy', 's.recyclerOn=false;Rules.pass(d,s,10,false,note);return [s.dead,s.time-718,notes]', oxygen=2), ['oxygen', 6, [['thirst', 'Thirsty', 720], ['oxygen_out', None, 721]]], 'the last 2 L: the display reaches 0 after 3 minutes, and death comes 3 minutes later')
+        equal(game('easy', 's.recyclerOn=false;Rules.pass(d,s,5,false);Rules.addWater(d,s,1);return [s.dead,s.airless,s.oxygen]', oxygen=2), [None, 0, 49.5], 'adding water 2 minutes after the oxygen ran out')
+        equal(game('easy', 'Rules.pass(d,s,4320-718-1,false);const a=s.dead;Rules.pass(d,s,1,false);return [a,s.dead,s.thirst]', oxygen=999), [None, 'thirst', 4320], 'death by thirst at 72 hours')
+        equal(game('easy', 'return [0,359,360,719,720,1440,2160,2880,3600,4319].map(n=>{s.thirst=n;return Rules.thirstLabel(d,s).name})'), ['Well Hydrated', 'Well Hydrated', '', '', 'Thirsty', 'Very Thirsty', 'Dehydrated', 'Severely Dehydrated', 'Critically Dehydrated', 'Critically Dehydrated'], 'thirst labels')
+        equal(game('easy', 'Rules.drink(d,s,1);const a=[s.thirst,s.water];Rules.drink(d,s,20);return [...a,s.thirst,s.water]'), [671, 47.9, 1, 45.9], 'drinking 0.1 L, then 2 L with the excess lost')
+        equal(game('easy', 'return [s.time,718+27*60+2,40*60*2-1].map(t=>[Rules.clockText(d,t),Rules.daylight(d,t)])'), [['01:11:58', True], ['01:39:00', False], ['02:39:59', False]], 'the clock and daylight')
+        equal(game('easy', 'return [0,1,60,61,125].map(Rules.span)'), ['0 minutes', '1 minute', '1 hour', '1 hour 1 minute', '2 hours 5 minutes'], 'time in words')
+        # how long a careful player lasts: drinks when Thirsty, adds water when oxygen is low, sleeps 7 hours in every 20
+        for level in ['easy', 'medium', 'hard', 'brutal']:
+            print('  ', level, 'lasts', game(level, 'let n=0;while(!s.dead){while(s.thirst>=720&&s.water>=.1)Rules.drink(d,s,1);if(s.oxygen<50&&Rules.mostAdd(d,s)>0)Rules.addWater(d,s,1);Rules.pass(d,s,10,(s.time-718)%1200>=780)}return ((s.time-718)/2400).toFixed(1)+" planet days, then dies of "+s.dead'))
 
     if not ONLY or 'playthrough' in ONLY:
         # the intro plays by itself and stops on the menu; Replay starts it again
@@ -77,14 +138,14 @@ with sync_playwright() as p:
             assert real[f].count(a) >= 1, a; return g.evaluate('s=>GameData.parse(s).errors', {**real, f: real[f].replace(a, z, 1)})
         check(g.evaluate('s=>GameData.parse(s).errors', real) == [], 'the real files have mistakes')
         for f, a, z, line in [
-            ('stats.csv', 'Health,84', 'Health,lots', 2), ('stats.csv', 'Food,12', 'Food,120', 8), ('stats.csv', 'fuel,', 'fool,', 12), ('stats.csv', 'id,name', 'id;name', 1), ('stats.csv', 'Energy,72', 'Energy,', 6),
-            ('stats.csv', 'Hunger,61', '"Hunger,61', 4), ('stats.csv', 'oxygen,Oxygen', 'health,Oxygen', 3), ('stats.csv', 'First Aid', 'First, Aid', 10), ('timing.csv', '0.4', '0,4', 3), ('timing.csv', '1.1', '0', 5),
-            ('log.yaml', 'I used a med kit.', 'Warning: hull', 6), ('log.yaml', 'I became Hungry.', '12', 7), ('log.yaml', 'messages:', 'mesages:', 1), ('intro.yaml', 'starts: 3.7', 'starts: soon', 15), ('intro.yaml', '    starts: 5.6', '\tstarts: 5.6', 21),
-            ('intro.yaml', 'starts: 5.6', 'starts: 1', 21), ('intro.yaml', 'planet:', 'plant:', 17), ('intro.yaml', 'A catastrophic', 'Alert: A catastrophic', 7), ('intro.yaml', 'starts: 1.2', 'start: 1.2', 13)]:
+            ('stats.csv', 'Oxygen,999', 'Oxygen,lots', 2), ('stats.csv', 'power,', 'pwoer,', 5), ('stats.csv', 'id,name', 'id;name', 1), ('stats.csv', 'Water,99.9', 'Water,', 4), ('stats.csv', 'Thirst,4319', '"Thirst,4319', 3), ('stats.csv', 'power,Power', 'water,Power', 5),
+            ('difficulty.csv', 'Easy,800', 'Easy,8000', 2), ('difficulty.csv', 'hard,', 'harsh,', 4), ('thirst.csv', 'Thirsty,720', 'Thirsty,300', 4), ('thirst.csv', 'Hydrated,0', 'Hydrated,5', 2), ('rules.csv', 'oxygen_awake,2', 'oxygen_awake,0', 5), ('rules.csv', 'start_hour,11', 'start_hour,40', 3), ('rules.csv', 'action_minutes,1', 'action_minutes,1.5', 14),
+            ('timing.csv', '0.4', '0,4', 3), ('timing.csv', '1.1', '0', 5), ('timing.csv', 'forward,10', 'forward,0', 8), ('timing.csv', 'glow_out,0.5', 'glow_out,0', 10), ('timing.csv', 'max,0.5', 'max,0.05', 13), ('text.yaml', 'I slept for {time}.', 'Warning: slept', 12), ('text.yaml', 'for {time}', 'for {tme}', 12), ('text.yaml', 'sleep: Sleep', 'slep: Sleep', 34), ('text.yaml', 'parts:', 'prts:', 23),
+            ('intro.yaml', 'starts: 3.7', 'starts: soon', 15), ('intro.yaml', '    starts: 5.6', '\tstarts: 5.6', 21), ('intro.yaml', 'starts: 5.6', 'starts: 1', 21), ('intro.yaml', 'planet:', 'plant:', 17), ('intro.yaml', 'A catastrophic', 'Alert: A catastrophic', 7), ('intro.yaml', 'starts: 1.2', 'start: 1.2', 13)]:
             got = broken(f, a, z); ok = any(e['file'] == f and e['line'] == line for e in got); check(ok, f'{f} line {line} was not named: {got}'); print('  ', f, z.strip(), '->', '; '.join(f"{e['file']} line {e['line']}: {e['what']}" for e in got))
         # and what the player sees
-        html = open(ROOT + '/build/Voidflight.html', encoding='utf-8').read(); assert html.count('Health,84') == 1
-        open(ROOT + '/build/broken.html', 'w', encoding='utf-8').write(html.replace('Health,84', 'Health,lots').replace('starts: 3.7', 'starts: soon'))
+        html = open(ROOT + '/build/Voidflight.html', encoding='utf-8').read(); assert html.count('Oxygen,999') == 1
+        open(ROOT + '/build/broken.html', 'w', encoding='utf-8').write(html.replace('Oxygen,999', 'Oxygen,lots').replace('starts: 3.7', 'starts: soon'))
         g = b.new_page(viewport={'width': 390, 'height': 844}); g.goto(page('broken.html')); g.wait_for_selector('#errors', state='visible'); check('data/stats.csv, line 2' in g.inner_text('#errors') and 'data/intro.yaml, line 15' in g.inner_text('#errors'), 'the error page is wrong'); g.screenshot(path='errors.png')
 print('PROBLEMS:' if problems else 'No problems.', *problems, sep='\n  ' if problems else ' ')
 sys.exit(bool(problems))

@@ -2,11 +2,11 @@
 
 A turn-based, pixel art, roguelike survival game set in an escape pod on a hostile planet. Working title: Voidflight.
 
-The current version is 0.1. `docs/patches.md` lists what is in it.
+The current version is 0.2. `docs/patches.md` lists what is in it.
 
 | Folder | What it holds |
 |---|---|
-| `docs/` | The design so far, and the patch list |
+| `docs/` | The design so far, the notes for the next patch, and the patch list |
 | `game/` | The game |
 | `game/data/` | Its numbers and text, to edit by hand |
 | `mockups/` | The two approved mockups from before 0.1, kept to compare the game against |
@@ -29,10 +29,13 @@ Private pages, visible only to the owner unless they share them:
 
 Everything is in `game/data/`:
 
-- `stats.csv`: the name, starting number and maximum of every stat and stockpile, and the day
-- `timing.csv`: how long the parts of the intro and menu take
+- `difficulty.csv`: what each difficulty level starts with
+- `rules.csv`: how fast things are used up, the length of the day, and the other numbers behind the rules
+- `thirst.csv`: the thirst labels, and the thirst each one starts from. A label with no name isn't shown.
+- `stats.csv`: the name and maximum of each number the game keeps track of
+- `timing.csv`: how long the parts of the intro and menu take, and how fast a tap fast forwards, and how the glow on phones pulses
 - `intro.yaml`: the intro's text, and when each text starts
-- `log.yaml`: what the communications log says at the start
+- `text.yaml`: the text on the main screen, in the log and on the Game Over screen
 
 CSV files open in any spreadsheet program; save them as CSV with commas. YAML files open in any text editor. Keep the ids in the first column of the CSV files as they are, because the code looks them up.
 
@@ -53,4 +56,4 @@ To see a change offline, with Python installed: run `python3 -m http.server` in 
 
 ## Running the checks
 
-`tests/run.sh` packs the game and both mockups into single HTML files in `build/` and checks the game in Chrome, including that it still looks exactly like the mockups. When the look is changed on purpose, drop that comparison from `tests/game.py`. `tests/run.sh mockups` also runs the older checks of the mockups themselves.
+`tests/run.sh` packs the game and both mockups into single HTML files in `build/` and checks the game in Chrome, including the rules and that the intro and menu still look exactly like the mockup. When their look is changed on purpose, drop that comparison from `tests/game.py`. The main screen has changed since its mockup, so it isn't compared. `tests/run.sh mockups` also runs the older checks of the mockups themselves.

@@ -1,10 +1,23 @@
 // Reads the files in data/ and checks them. Every mistake is reported with its file and line.
 (() => {
 'use strict';
-const FILES = ['stats.csv', 'timing.csv', 'intro.yaml', 'log.yaml'];
+const FILES = ['stats.csv', 'difficulty.csv', 'thirst.csv', 'rules.csv', 'timing.csv', 'intro.yaml', 'text.yaml'];
 // what the code expects to find: the ids, and the largest number each display has room for
-const STATS = { health: 999, oxygen: 999, hunger: 999, thirst: 999, energy: 999, exhaustion: 999, food: 99, water: 99, first_aid: 99, day: 999, fuel: 999, hull: 999 };
-const TIMES = ['line_every', 'line_fade', 'scene_hold', 'fade_to_black', 'menu_fade_in', 'menu_buttons'];
+const STATS = { oxygen: 999, thirst: 99999, water: 99.9, power: 999, recycler: 100 };
+const LEVELS = ['easy', 'medium', 'hard', 'brutal'];
+const THIRST = ['well_hydrated', 'no_label', 'thirsty', 'very_thirsty', 'dehydrated', 'severely_dehydrated', 'critically_dehydrated'];
+// each rule: the lowest and highest it can be, and whether it has to be a whole number
+const RULES = { day_hours: [1, 99, 1], start_hour: [0, 98, 1], start_minute: [0, 59, 1], oxygen_awake: [.1, 999], oxygen_asleep: [.1, 999], oxygen_death: [1, 999, 1], water_to_oxygen: [1, 999], drink_lowers: [1, 9999, 1],
+  recycler_power: [0, 999], solar_power: [0, 999], daylight_starts: [0, 99, 1], daylight_ends: [0, 99, 1], action_minutes: [0, 999, 1], sleep_minutes: [1, 2400, 1], rest_minutes: [1, 2400, 1] };
+// the words on the main screen, and what the game fills in for each
+const TEXT = {
+  wake: { speaker: [], message: [] },
+  log: { slept: ['time'], rested: ['time'], drank: ['amount'], added_water: ['oxygen', 'amount'], recycler_on: [], recycler_off: [], thirst: ['label'], oxygen_out: [], power_out: [] },
+  parts: { life: [], food: [], water: [], aid: [], pod: [], log: [], ship: [] },
+  screen: { sleep: [], rest: [], drink: [], add_water: [], turn_on: [], turn_off: [], time: [], in_tank: ['amount'], recycler: ['percent'], on: [], off: [], no_power: [], makes_oxygen: ['oxygen'], oxygen_full: [], no_water: [], solar_day: ['amount'], solar_night: [], nothing_yet: [], log_empty: [] },
+  game_over: { title: [], oxygen: [], thirst: [], survived: ['time'], menu: [] }
+};
+const TIMES = ['line_every', 'line_fade', 'scene_hold', 'fade_to_black', 'menu_fade_in', 'menu_buttons', 'fast_forward', 'glow_in', 'glow_out', 'glow_wait', 'glow_gap_min', 'glow_gap_max'];
 const SCENES = { station: 'one or more texts', pod: 'exactly two texts', planet: 'one or more texts' };
 
 let errors = [];
@@ -54,20 +67,33 @@ function number(file, line, name, text, lo, hi) {
   return null;
 }
 function readStats(source) {
-  const file = 'stats.csv', rows = table(file, source, ['id', 'name', 'start', 'max'], Object.keys(STATS)), out = {};
-  for (const [id, r] of Object.entries(rows)) {
-    if (r.broken) continue;
-    const min = id === 'day' ? 1 : 0, max = number(file, r.line, `the max for "${id}"`, r.max, 1, STATS[id]);
-    const start = number(file, r.line, `the start for "${id}"`, r.start, min, max === null ? STATS[id] : max);
-    out[id] = { name: r.name, start, min, max };
-  }
+  const file = 'stats.csv', rows = table(file, source, ['id', 'name', 'max', 'what it is'], Object.keys(STATS), ['what it is']), out = {};
+  for (const [id, r] of Object.entries(rows)) if (!r.broken) out[id] = { name: r.name, min: 0, max: number(file, r.line, `the max for "${id}"`, r.max, 1, STATS[id]) };
+  return out;
+}
+function readDifficulty(source, stats) {
+  const file = 'difficulty.csv', ids = Object.keys(STATS), rows = table(file, source, ['id', 'name', ...ids], LEVELS), out = {};
+  for (const level of LEVELS) { const r = rows[level]; if (!r || r.broken) continue; out[level] = { name: r.name }; for (const id of ids) out[level][id] = number(file, r.line, `the ${id} for "${level}"`, r[id], 0, stats && stats[id] && stats[id].max || STATS[id]); }
+  return out;
+}
+function readThirst(source) { // the labels in order, each with the thirst it starts at; a label without a name isn't shown
+  const file = 'thirst.csv', rows = table(file, source, ['id', 'name', 'from'], THIRST, ['name']), out = []; let last = -1;
+  for (const id of THIRST) { const r = rows[id]; if (!r || r.broken) continue; const from = number(file, r.line, `the from for "${id}"`, r.from, 0, STATS.thirst); if (from === null) continue;
+    if (!out.length && from !== 0) fail(file, r.line, `the first label has to start from 0, but it says ${from}.`); else if (from <= last) fail(file, r.line, `"${id}" starts from ${from}, but it has to be more than the label before it (${last}).`); last = from; out.push({ id, name: r.name, from }); }
+  return out;
+}
+function readRules(source) {
+  const file = 'rules.csv', rows = table(file, source, ['id', 'value', 'what it does'], Object.keys(RULES), ['what it does']), out = {};
+  for (const [id, r] of Object.entries(rows)) { if (r.broken) continue; const [lo, hi, whole] = RULES[id], n = out[id] = number(file, r.line, `the value for "${id}"`, r.value, lo, hi); if (whole && n !== null && n % 1) fail(file, r.line, `the value for "${id}" has to be a whole number, but it says ${r.value}.`); }
+  if (out.start_hour >= out.day_hours) fail(file, rows.start_hour.line, `"start_hour" is ${out.start_hour}, but the day only has ${out.day_hours} hours, counted from 0.`);
   return out;
 }
 function readTiming(source) {
-  const file = 'timing.csv', rows = table(file, source, ['id', 'seconds', 'what it does'], TIMES, ['what it does']), out = {};
-  for (const [id, r] of Object.entries(rows)) if (!r.broken) out[id] = number(file, r.line, `the seconds for "${id}"`, r.seconds, 0, 60);
+  const file = 'timing.csv', rows = table(file, source, ['id', 'number', 'what it does'], TIMES, ['what it does']), out = {};
+  for (const [id, r] of Object.entries(rows)) if (!r.broken) out[id] = number(file, r.line, `the number for "${id}"`, r.number, id === 'fast_forward' ? 1 : 0, 60);
   // the code divides by the fades, so they can't be zero
-  for (const id of ['line_fade', 'fade_to_black', 'menu_fade_in']) if (out[id] === 0) fail(file, rows[id].line, `the seconds for "${id}" has to be more than 0.`);
+  for (const id of ['line_fade', 'fade_to_black', 'menu_fade_in', 'glow_in', 'glow_out']) if (out[id] === 0) fail(file, rows[id].line, `the number for "${id}" has to be more than 0.`);
+  if (out.glow_gap_max < out.glow_gap_min) fail(file, rows.glow_gap_max.line, `"glow_gap_max" is ${out.glow_gap_max}, but it can't be less than "glow_gap_min", which is ${out.glow_gap_min}.`);
   return out;
 }
 
@@ -117,11 +143,21 @@ function readIntro(source) {
   }
   return out;
 }
-function readLog(source) {
-  const file = 'log.yaml', y = yaml(file, source); if (!y) return [];
-  if (!isMap(y.value) || !('messages' in y.value)) { fail(file, 1, 'the file should have a list called "messages".'); return []; }
-  onlyKeys(file, y, y.value, ['messages']);
-  return list(file, y.line('messages'), 'messages', y.value.messages) ? y.value.messages.map((m, i) => words(file, y.line('messages', i), 'this message', m)) : [];
+function readText(source) {
+  const file = 'text.yaml', y = yaml(file, source), out = {}; if (!y) return out;
+  if (!isMap(y.value)) { fail(file, 1, `the file should have the parts ${Object.keys(TEXT).join(', ')}.`); return out; }
+  onlyKeys(file, y, y.value, Object.keys(TEXT));
+  for (const part in TEXT) {
+    const v = y.value[part], known = TEXT[part]; out[part] = {};
+    if (!isMap(v)) { fail(file, y.line(part), `"${part}" should be followed by ${Object.keys(known).join(', ')}, each on its own line.`); continue; }
+    onlyKeys(file, y, v, Object.keys(known), part);
+    for (const id in known) {
+      if (!(id in v)) { fail(file, y.line(part), `"${part}" has no "${id}".`); continue; }
+      const line = y.line(part, id), s = out[part][id] = words(file, line, `"${id}"`, v[id]).replace(/\s*\n\s*/g, ' ');
+      for (const [all, name] of s.matchAll(/\{([^}]*)\}/g)) if (!known[id].includes(name)) fail(file, line, `the game can't fill in ${all} here. ${known[id].length ? 'It can fill in ' + known[id].map(n => '{' + n + '}').join(' and ') + '.' : 'Nothing is filled in for this text.'}`);
+    }
+  }
+  return out;
 }
 
 /* ---------- loading ---------- */
@@ -133,7 +169,8 @@ async function text(name) {
 }
 function parse(sources) { // sources: { file name: its text }
   errors = []; const read = (name, f) => typeof sources[name] === 'string' ? f(sources[name]) : null;
-  const data = { stats: read('stats.csv', readStats), timing: read('timing.csv', readTiming), intro: read('intro.yaml', readIntro), log: read('log.yaml', readLog) };
+  const stats = read('stats.csv', readStats);
+  const data = { stats, difficulty: read('difficulty.csv', t => readDifficulty(t, stats)), thirst: read('thirst.csv', readThirst), rules: read('rules.csv', readRules), timing: read('timing.csv', readTiming), intro: read('intro.yaml', readIntro), text: read('text.yaml', readText) };
   return { data, errors };
 }
 window.GameData = {

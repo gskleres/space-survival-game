@@ -1,13 +1,6 @@
-id,name,start,max
-health,Health,84,100
-oxygen,Oxygen,97,100
-hunger,Hunger,61,100
-thirst,Thirst,38,100
-energy,Energy,72,100
-exhaustion,Exhaustion,15,100
-food,Food,12,99
-water,Water,9,99
-first_aid,First Aid,2,99
-day,Day,1,999
-fuel,Fuel,40,100
-hull,Hull Stability,68,100
+id,name,max,what it is
+oxygen,Oxygen,999,Liters in the O2 Replenisher. The max is how much it holds.
+thirst,Thirst,4319,Minutes without water. Hidden from the player. Death comes one above the max.
+water,Water,99.9,Liters in the tank
+power,Power,999,kWh in the pod
+recycler,Recycler,100,Percent of the used oxygen that the recycler puts back

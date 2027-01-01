@@ -1,0 +1,5 @@
+id,name,oxygen,thirst,water,power,recycler
+easy,Easy,800,718,48,100,90
+medium,Medium,700,718,24,50,70
+hard,Hard,600,718,12,25,50
+brutal,Brutal,500,718,6,12,30
