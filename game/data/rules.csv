@@ -14,3 +14,25 @@ daylight_ends,30,The hour daylight ends
 action_minutes,1,Minutes it takes to drink or add water or flip the recycler switch
 sleep_minutes,420,How long the Sleep button offers at first in minutes
 rest_minutes,60,How long the Rest button offers at first in minutes
+solar_patched,1,kWh the solar panel makes in an hour of daylight once it is patched
+solar_repaired,2,kWh the solar panel makes in an hour of daylight once it is fully repaired
+patch_scrap,10,Scrap it takes to patch the solar panel
+repair_scrap,20,Scrap it takes to fully repair a patched solar panel
+drone_power,2,kWh each drone flight uses
+drone_hours,6,Hours a drone is gone when it flies alone
+drone_critical,5,Percent chance of a critical success when a drone flies alone
+drone_moderate,10,Percent chance of a moderate success when a drone flies alone
+drone_minor,20,Percent chance of a minor success when a drone flies alone
+find_critical,10,Liters of water or pieces of scrap from a critical success
+find_moderate,5,Liters of water or pieces of scrap from a moderate success
+find_minor,1,Liters of water or pieces of scrap from a minor success
+pilot_effect,2.5,How many times better the chances are when the player pilots for as long as a drone flies alone
+pilot_hours,6,The most hours the player can pilot in one flight
+beacon_charging,2,kWh the beacon takes from the pod in an hour while it charges
+game_length,0.2,Shrinks the beacon numbers below this line. 1 is the full length and 0.2 is 5 times shorter
+beacon_holds,250,kWh the beacon can hold at full length
+signal_power,100,kWh to send the distress signal and again to receive the reply at full length
+return_power,200,kWh to receive the return signal and again to send the confirmation at full length
+reply_hours,40,Hours from the distress signal to the reply at full length
+return_hours,100,Hours from the reply to the return signal at full length
+fleet_hours,300,Hours from the reply until the rescue fleet arrives at full length

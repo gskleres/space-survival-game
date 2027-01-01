@@ -13,7 +13,7 @@ const ROOMS = {
   P: { w: 350, h: 500, ox: 85, oy: 55, sw: 180, sh: 360, mon: [168, 106], lsS: [5, 5, 69, 44], stS: [[77, 5, 106, 24], [113, 5, 142, 24], [149, 5, 177, 24]], shpS: [120, 172, 176, 195], pod: [71, 287, 190, 128], tall: true }
 };
 // ids in the map picture (red channel / 10) -> the part they belong to
-const PART = { 1: 'life', 2: 'life', 3: 'food', 4: 'food', 5: 'water', 6: 'water', 7: 'aid', 8: 'aid', 9: 'ship', 10: 'ship', 11: 'log', 12: 'log', 17: 'log', 13: 'pod' };
+const PART = { 1: 'life', 2: 'life', 3: 'food', 4: 'food', 5: 'water', 6: 'water', 7: 'aid', 8: 'aid', 9: 'ship', 10: 'ship', 11: 'log', 12: 'log', 17: 'log', 13: 'pod', 16: 'monitor' };
 
 
 /* ---------- small pixel lettering ---------- */
@@ -61,11 +61,11 @@ function readMap() {
   { x.drawImage(A['room_' + K + '_shut'], 0, 0); const q2 = x.getImageData(0, 0, R.w, R.h).data; for (let i = 0; i < shutIds.length; i++) shutIds[i] = q2[i * 4] > 60 || ids[i] === 13 && i / R.w > box.pod[1] + (box.pod[3] - box.pod[1]) * .45 ? 13 : ids[i] === 13 ? 0 : ids[i]; }
   for (const p of [...Object.keys(NAMES), 'shut']) {
     const c = canvas(R.w, R.h), x = c.getContext('2d'), im = x.createImageData(R.w, R.h), own = p === 'shut' ? i => shutIds[i] === 13 : i => PART[ids[i]] === p;
-    for (let y = 2; y < R.h - 2; y++) for (let X = 2; X < R.w - 2; X++) { const i = y * R.w + X, o = i * 4; if (own(i)) { im.data.set([255, 214, 110, 34], o); } else if (own(i - 1) || own(i + 1) || own(i - R.w) || own(i + R.w)) im.data.set([255, 233, 150, 255], o); }
+    for (let y = 2; y < R.h - 2; y++) for (let X = 2; X < R.w - 2; X++) { const i = y * R.w + X, o = i * 4; if (own(i)) { if (p !== 'monitor') im.data.set([255, 214, 110, 34], o); } else if (own(i - 1) || own(i + 1) || own(i - R.w) || own(i + R.w)) im.data.set([255, 233, 150, 255], o); }
     x.putImageData(im, 0, 0); glow[p] = c;
   }
   const keys = $('keys'); keys.textContent = '';
-  for (const p of ['life', 'food', 'water', 'aid', 'log', 'pod', 'ship']) {
+  for (const p of ['life', 'food', 'water', 'aid', 'monitor', 'log', 'pod', 'ship']) {
     const b = document.createElement('button'), r = box[p]; b.type = 'button'; b.dataset.part = p;
     Object.assign(b.style, { left: (r[0] + dx) * S + 'px', top: (r[1] + dy) * S + 'px', width: (r[2] - r[0]) * S + 'px', height: (r[3] - r[1]) * S + 'px' });
     b.onclick = () => open(p, b); b.onfocus = () => { if (b.matches(':focus-visible')) { focus = p; showTip(NAMES[p], partBox(p)); } }; b.onblur = () => { focus = null; hideTip(); }; keys.append(b);
@@ -239,17 +239,16 @@ stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel
 cv.addEventListener('click', e => { if (wasHold) { wasHold = false; return; } const a = at(e); hideTip(); if (a.part) open(a.part, null); });
 /* ---------- pop-ups ---------- */
 const make = (tag, cls, words) => { const e = document.createElement(tag); if (cls) e.className = cls; if (words !== undefined) e.textContent = words; if (tag === 'button') e.type = 'button'; return e; };
-let part = null, amounts = {}, busy = false; // the pop-up that is open, and the amounts chosen in it
+let part = null, amounts = {}, busy = false, saying = '', lookFor = 'water'; // the pop-up that is open, the amounts chosen in it, what the Pod AI is saying, and what drones look for
 function open(p, by) {
   if (busy) return; const s = now();
-  if (p === 'pod' && !s.awake) { Play.wake(); shutPod = false; p = 'wake'; }
+  if (p === 'pod' && !s.awake) { Play.wake(); shutPod = false; saying = say.wake.message; p = 'wake'; }
   from = by || document.querySelector('#keys [data-part=' + (p === 'wake' ? 'pod' : p) + ']'); hover = null; hideTip(); part = p; amounts = {}; $('name').textContent = p === 'wake' ? say.wake.speaker : NAMES[p];
   $('pop').classList.toggle('big', p === 'life'); $('pop').classList.toggle('said', p === 'wake');
-  $('veil').hidden = false; $('keys').inert = true; fillPop(); place(); (by && p !== 'wake' ? $('close') : $('pop')).focus({ preventScroll: true });
-  if (p === 'log') { Play.unread = false; $('pop').scrollTop = 1e6; }
-}
+  $('veil').hidden = false; $('keys').inert = true; $('pop').scrollTop = 0; fillPop(); place(); (by && p !== 'wake' ? $('close') : $('pop')).focus({ preventScroll: true });
+  }
 function fillPop() {
-  const b = $('body'), had = b.contains(document.activeElement) ? document.activeElement.dataset.k : null; b.textContent = ''; FILL[part](b, now());
+  const b = $('body'), top = $('pop').scrollTop, had = b.contains(document.activeElement) ? document.activeElement.dataset.k : null; b.textContent = ''; FILL[part](b, now()); $('pop').scrollTop = top; if (part === 'log') { Play.unread = false; $('pop').scrollTop = 1e6; }
   if (had) { const q = [...b.querySelectorAll('button:not(:disabled)')]; (q.find(e => e.dataset.k === had) || $('close')).focus({ preventScroll: true }); }
 }
 const line = (b, words) => b.append(make('p', '', words));
@@ -263,10 +262,12 @@ function chooser(b, { id, first, most, steps, unit, show, note, go, act }) {
 }
 const TIME = { most: 2400, steps: [1, 10, 60], unit: n => n < 60 ? n + 'm' : n / 60 + 'h', show: n => (n / 60 | 0) + 'h ' + String(n % 60).padStart(2, '0') + 'm' };
 const WATER = { first: 5, steps: [1, 10], unit: n => n / 10 + 'L', show: n => Play.liters(n) + 'L' };
-function did() { if (now().dead) { shut(); gameOver(); } } // after something quick, the pop-up stays open and shows the new numbers
+const ended = () => now().dead || now().won;
+const listen = () => { if (!Play.says.length) return false; saying = Play.says.shift(); open('wake'); return true; }; // shows what the Pod AI says next
+function did() { if (ended()) { shut(); gameOver(); } else listen(); } // after something quick, the pop-up stays open and shows the new numbers
 const FILL = {
   wake(b) {
-    b.append(make('p', '', '')); b.lastChild.append(make('i', '', say.wake.speaker), ' ' + say.wake.message);
+    b.append(make('p', '', '')); b.lastChild.append(make('i', '', say.wake.speaker), ' ' + saying);
     const q = button('', 'next', () => {}); q.className = 'next'; q.setAttribute('aria-label', 'Continue'); const c = canvas(7, 9), x = c.getContext('2d'); x.fillStyle = '#f5d36a'; for (let i = 0; i < 5; i++) x.fillRect(i, i, 2, 9 - i * 2); q.append(c); b.append(q);
   },
   life: lifeOverlay,
@@ -277,24 +278,48 @@ const FILL = {
   },
   ship(b, s) {
     const f = make('div', 'facts'); b.append(f); line(f, `${say.screen.time} ${Rules.clockText(data, s.time)}`); line(f, `${stats.power.name} ${(Math.floor(s.power * 10) / 10).toFixed(1)} kWh`);
-    line(f, Rules.daylight(data, s.time) ? Play.fill(say.screen.solar_day, { amount: data.rules.solar_power }) : say.screen.solar_night);
+    line(f, Rules.daylight(data, s.time) ? Play.fill(say.screen.solar_day, { amount: Rules.solar(data, s) }) : say.screen.solar_night);
+    const run = make('div', 'run'), W = say.screen, cost = Rules.repairCost(data, s); b.append(run); line(run, W[['panel_damaged', 'panel_patched', 'panel_repaired'][s.panel]]); line(run, Play.fill(W.scrap, { amount: s.scrap }));
+    if (s.awake && s.panel < 2) { const q = button(Play.fill(s.panel ? W.repair : W.patch, { amount: cost }), 'repair', () => { Play.repair(); did(); }); q.disabled = s.scrap < cost; run.append(q); }
     if (s.awake) chooser(b, { ...TIME, id: 'rest', first: data.rules.rest_minutes, go: say.screen.rest, act: n => skip(n, false) });
   },
   pod(b) { chooser(b, { ...TIME, id: 'sleep', first: data.rules.sleep_minutes, go: say.screen.sleep, act: n => skip(n, true) }); },
-  log(b) {
+  monitor(b, s) {
+    const W = say.screen, f = make('div', 'facts row'), power = data.rules.drone_power; b.append(f); line(f, Play.fill(W.drones_ready, { ready: Rules.ready(s), all: s.drones })); line(f, Play.fill(W.scrap, { amount: s.scrap })); line(f, Play.fill(W.flight_cost, { power }));
+    if (Play.found) line(b, Play.found);
+    if (s.awake) fly(b, s);
+    for (const q of s.flights) line(b, Play.fill(W['back_' + q.what], { time: Rules.span(Math.max(0, q.back - s.time)) })); // under the buttons, so those stay in place
+  },
+  log(b, s) {
     if (!Play.log.length) line(b, say.screen.log_empty);
     for (const m of Play.log) { const q = make('p', 'entry'); q.append(make('span', 'when', Rules.clockText(data, m.time)), ' '); if (m.speaker) q.append(make('i', '', m.speaker), ' '); q.append(m.text); b.append(q); }
+    beacon(b, s);
   }
 };
+function fly(b, s) { // sending out a drone, alone or piloted
+  const W = say.screen, power = data.rules.drone_power;
+  if (!Rules.ready(s)) return line(b, W.no_drone); if (!Rules.canFly(data, s)) return line(b, Play.fill(W.low_power, { power }));
+  const pick = make('div', 'pick'); for (const k of ['water', 'scrap']) { const q = button(W['look_' + k], 'look_' + k, () => { lookFor = k; fillPop(); }); q.setAttribute('aria-pressed', lookFor === k); pick.append(q); } b.append(pick);
+  const alone = button(Play.fill(W.launch, { time: Rules.span(data.rules.drone_hours * 60) }), 'launch', () => { Play.launch(lookFor); did(); }); alone.classList.add('alone'); pick.append(alone);
+  const most = data.rules.pilot_hours * 60; chooser(b, { ...TIME, id: 'pilot', first: most, most, go: W.pilot, act: n => skip(n, false, () => Play.pilot(lookFor, n)) });
+}
+function beacon(b, s) { // the Distress Beacon, under the messages
+  const W = say.screen, B = Rules.beacon(data), box = make('section', 'beacon'), run = make('div', 'run'), left = t => Rules.span(Math.max(0, t - s.time)); b.append(box); box.append(run);
+  line(run, Play.fill(W.beacon, { amount: +(Math.floor((s.beacon + 1e-6) * 10) / 10).toFixed(1), most: B.holds }));
+  const words = { sent: ['reply_in', s.due, B.signal], reply: ['return_in', s.due, B.back], returned: ['confirm_in', s.fleet], confirmed: ['fleet_in', s.fleet] }[s.signal]; if (words) line(box, Play.fill(W[words[0]], { time: left(words[1]), power: words[2] }));
+  if (!s.awake) return; run.append(button(s.charging ? W.stop_charging : W.charge, 'charge', () => { Play.charge(); did(); }));
+  const go = (k, power, can, f) => { const q = button(Play.fill(W[k], { power }), k, () => { f(); did(); }); q.disabled = !can; q.classList.add('wide'); box.append(q); };
+  if (s.signal === 'none') go('send_signal', B.signal, Rules.canSend(data, s), Play.send); if (s.signal === 'returned') go('send_confirmation', B.back, Rules.canConfirm(data, s), Play.confirm);
+}
 const wait = s => new Promise(r => setTimeout(r, s * 1000));
-async function skip(minutes, asleep) { // sleeping and resting: the screen goes dark while the time passes, unless it's only a few minutes
+async function skip(minutes, asleep, flight) { // sleeping, resting and piloting a drone: the screen goes dark while the time passes, unless it's only a few minutes
   if (busy) return; busy = true; shut(); const c = $('curtain'), dark = asleep || minutes >= 10; if (asleep) shutPod = true;
   if (dark) { c.style.transitionDuration = '.5s'; if (asleep) await wait(.5); c.classList.add('down'); await wait(.7); }
-  Play[asleep ? 'sleep' : 'rest'](minutes); if (!now().dead) shutPod = false; if (dark) c.classList.remove('down'); busy = false;
-  if (now().dead) gameOver();
+  flight ? flight() : Play[asleep ? 'sleep' : 'rest'](minutes); if (!now().dead) shutPod = false; if (dark) c.classList.remove('down'); busy = false;
+  if (ended()) gameOver(); else if (!listen() && flight) open('monitor'); // back to the drones, to see what it found
 }
 function gameOver() {
-  const s = now(), o = say.game_over; $('overTitle').textContent = o.title; $('overWhy').textContent = o[s.dead]; $('overTime').textContent = Play.fill(o.survived, { time: Rules.span(s.time - s.woke) });
+  const s = now(), o = say.game_over; $('over').classList.toggle('won', s.won); $('overTitle').textContent = s.won ? o.won_title : o.title; $('overWhy').textContent = s.won ? o.won : o[s.dead]; $('overTime').textContent = Play.fill(o.survived, { time: Rules.span(s.time - s.woke) });
   $('overMenu').textContent = o.menu; $('over').hidden = false; $('keys').inert = true; $('overMenu').focus({ preventScroll: true });
 }
 // Life support up close: the same screen, large. Oxygen and its recycler, and how thirsty the player feels.
@@ -328,8 +353,8 @@ function place() { // pop-ups open under the monitor, and the dimming leaves it 
   const v = $('veil').style, y0 = (monBox[1] + dy - 3) * S, y1 = (monBox[3] + dy + 4) * S, x0 = (monBox[0] + dx - 4) * S, x1 = (monBox[2] + dx + 5) * S; v.paddingTop = y1 + 8 + 'px';
   v.background = 'none'; const D = 'rgba(5,4,9,.66)', r = (x, y, w, h) => `linear-gradient(${D},${D}) ${x}px ${y}px/${Math.max(0, w)}px ${Math.max(0, h)}px no-repeat`; v.background = [r(0, 0, innerWidth, y0), r(0, y1, innerWidth, innerHeight - y1), r(0, y0, x0, y1 - y0), r(x1, y0, innerWidth - x1, y1 - y0)].join(',');
 }
-function shut() { clearTimeout(tipTimer); hideTip(); $('veil').hidden = true; $('keys').inert = false; if (from) from.focus(); }
-$('close').addEventListener('click', shut); $('pop').addEventListener('click', () => { if (part === 'wake') shut(); }); // a tap anywhere on the message continues
+function shut() { clearTimeout(tipTimer); hideTip(); $('veil').hidden = true; $('keys').inert = false; if (from) from.focus(); if (part === 'wake' && !busy && !ended()) listen(); }
+$('close').addEventListener('click', shut); $('pop').addEventListener('click', e => { if (part === 'wake' && e.target.isConnected) shut(); }); // a tap anywhere on the message continues, but not the tap on the button that brought it up
 $('veil').addEventListener('click', e => { if (e.target === $('veil') && part !== 'wake') shut(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('veil').hidden) shut(); else hideTip(); } if (e.key === 'Tab' && !$('veil').hidden) { e.preventDefault(); const q = [...(part === 'wake' ? [] : [$('close')]), ...$('body').querySelectorAll('button:not(:disabled)')], k = q.indexOf(document.activeElement); q[(k + (e.shiftKey ? q.length - 1 : 1) + (k < 0 && e.shiftKey ? 1 : 0)) % q.length].focus(); } });
 
@@ -341,7 +366,7 @@ window.room = {
   open() { // shows the room for a new game, with the player still asleep
     shutPod = true; busy = false; hover = focus = null; $('over').hidden = true; $('veil').hidden = true; $('keys').inert = false; size(); pickGlows(); t0 = performance.now(); if (!opened) { opened = true; requestAnimationFrame(tick); }
   },
-  refresh() { labels(); if (!$('veil').hidden && part !== 'wake' && part !== 'log') fillPop(); }, // call after changing a number; the displays read it by themselves
+  refresh() { labels(); if (!$('veil').hidden && part !== 'wake') fillPop(); }, // call after changing a number; the displays read it by themselves
   // for the checks in tests/
   where: p => { const m = shutPod ? shutIds : ids, all = []; for (let i = 0; i < m.length; i++) if (PART[m[i]] === p) { const x = i % R.w + dx, y = (i / R.w | 0) + dy; if (x > 1 && y > 1 && x < W - 2 && y < H - 2) all.push([x, y]); } const q = all[all.length >> 1]; return [(q[0] + .5) * S, (q[1] + .5) * S]; }, // a point on a part
   glows: () => starts, glowOf,

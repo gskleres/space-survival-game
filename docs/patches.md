@@ -1,5 +1,19 @@
 # Patches
 
+## 0.3 (1 January 2027)
+
+Waiting for the owner's playtest.
+
+- A game the player can win: charge the Distress Beacon, send the distress signal, receive the reply and the return signal, confirm, and survive until the rescue fleet arrives.
+- Basic Drones, opened by tapping the monitor. They look for water or scrap, alone or piloted.
+- Scrap repairs the solar panel in two steps, in Ship Status.
+- The beacon is in the Communications Log. The Pod AI says what each signal needs and when it comes.
+- The beacon's numbers are 5 times smaller than the owner's full ones. `game_length` in `rules.csv` sets this.
+- The monitor glows and lights up like everything else that can be tapped.
+- The test panel also changes scrap, drones, the solar panel and the beacon.
+
+Not part of 0.3: food, exhaustion, other repairs and saving.
+
 ## 0.2 (1 January 2027)
 
 The owner's verdict: green light. The first playtest was a red light, and the tap to fast forward the intro and the glow on what can be tapped were added after it.

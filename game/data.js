@@ -3,19 +3,26 @@
 'use strict';
 const FILES = ['stats.csv', 'difficulty.csv', 'thirst.csv', 'rules.csv', 'timing.csv', 'intro.yaml', 'text.yaml'];
 // what the code expects to find: the ids, and the largest number each display has room for
-const STATS = { oxygen: 999, thirst: 99999, water: 99.9, power: 999, recycler: 100 };
+const STATS = { oxygen: 999, thirst: 99999, water: 99.9, power: 999, recycler: 100, scrap: 999, drones: 9 };
 const LEVELS = ['easy', 'medium', 'hard', 'brutal'];
 const THIRST = ['well_hydrated', 'no_label', 'thirsty', 'very_thirsty', 'dehydrated', 'severely_dehydrated', 'critically_dehydrated'];
 // each rule: the lowest and highest it can be, and whether it has to be a whole number
 const RULES = { day_hours: [1, 99, 1], start_hour: [0, 98, 1], start_minute: [0, 59, 1], oxygen_awake: [.1, 999], oxygen_asleep: [.1, 999], oxygen_death: [1, 999, 1], water_to_oxygen: [1, 999], drink_lowers: [1, 9999, 1],
-  recycler_power: [0, 999], solar_power: [0, 999], daylight_starts: [0, 99, 1], daylight_ends: [0, 99, 1], action_minutes: [0, 999, 1], sleep_minutes: [1, 2400, 1], rest_minutes: [1, 2400, 1] };
+  recycler_power: [0, 999], solar_power: [0, 999], daylight_starts: [0, 99, 1], daylight_ends: [0, 99, 1], action_minutes: [0, 999, 1], sleep_minutes: [1, 2400, 1], rest_minutes: [1, 2400, 1],
+  solar_patched: [0, 999], solar_repaired: [0, 999], patch_scrap: [0, 999, 1], repair_scrap: [0, 999, 1], drone_power: [0, 999], drone_hours: [1, 40, 1], drone_critical: [0, 100], drone_moderate: [0, 100], drone_minor: [0, 100],
+  find_critical: [0, 99, 1], find_moderate: [0, 99, 1], find_minor: [0, 99, 1], pilot_effect: [0, 99], pilot_hours: [1, 40, 1],
+  beacon_charging: [0, 999], game_length: [.01, 10], beacon_holds: [1, 9999], signal_power: [0, 9999], return_power: [0, 9999], reply_hours: [0, 9999], return_hours: [0, 9999], fleet_hours: [0, 9999] };
 // the words on the main screen, and what the game fills in for each
 const TEXT = {
   wake: { speaker: [], message: [] },
-  log: { slept: ['time'], rested: ['time'], drank: ['amount'], added_water: ['oxygen', 'amount'], recycler_on: [], recycler_off: [], thirst: ['label'], oxygen_out: [], power_out: [] },
-  parts: { life: [], food: [], water: [], aid: [], pod: [], log: [], ship: [] },
-  screen: { sleep: [], rest: [], drink: [], add_water: [], turn_on: [], turn_off: [], time: [], in_tank: ['amount'], recycler: ['percent'], on: [], off: [], no_power: [], makes_oxygen: ['oxygen'], oxygen_full: [], no_water: [], solar_day: ['amount'], solar_night: [], nothing_yet: [], log_empty: [] },
-  game_over: { title: [], oxygen: [], thirst: [], survived: ['time'], menu: [] }
+  log: { slept: ['time'], rested: ['time'], drank: ['amount'], added_water: ['oxygen', 'amount'], recycler_on: [], recycler_off: [], thirst: ['label'], oxygen_out: [], power_out: [], launched_water: [], launched_scrap: [], piloted_water: ['time'], piloted_scrap: ['time'], found_water: ['amount'], found_scrap: ['amount'], found_nothing: [], patched: [], repaired: [], charging_on: [], charging_off: [] },
+  pod_ai: { sent: ['time', 'power'], reply: ['delay', 'time', 'power'], missed_reply: ['power'], returned: ['time', 'power'], missed_return: ['power'], late: [], confirmed: ['time'] },
+  parts: { life: [], food: [], water: [], aid: [], pod: [], log: [], ship: [], monitor: [] },
+  screen: { sleep: [], rest: [], drink: [], add_water: [], turn_on: [], turn_off: [], time: [], in_tank: ['amount'], recycler: ['percent'], on: [], off: [], no_power: [], makes_oxygen: ['oxygen'], oxygen_full: [], no_water: [], solar_day: ['amount'], solar_night: [], nothing_yet: [], log_empty: [],
+    drones_ready: ['ready', 'all'], scrap: ['amount'], look_water: [], look_scrap: [], launch: ['time'], pilot: [], flight_cost: ['power'], no_drone: [], low_power: ['power'], back_water: ['time'], back_scrap: ['time'],
+    panel_damaged: [], panel_patched: [], panel_repaired: [], patch: ['amount'], repair: ['amount'],
+    beacon: ['amount', 'most'], charge: [], stop_charging: [], send_signal: ['power'], send_confirmation: ['power'], reply_in: ['time', 'power'], return_in: ['time', 'power'], confirm_in: ['time'], fleet_in: ['time'] },
+  game_over: { title: [], oxygen: [], thirst: [], survived: ['time'], won_title: [], won: [], menu: [] }
 };
 const TIMES = ['line_every', 'line_fade', 'scene_hold', 'fade_to_black', 'menu_fade_in', 'menu_buttons', 'fast_forward', 'glow_in', 'glow_out', 'glow_wait', 'glow_gap_min', 'glow_gap_max'];
 const SCENES = { station: 'one or more texts', pod: 'exactly two texts', planet: 'one or more texts' };
@@ -86,6 +93,9 @@ function readRules(source) {
   const file = 'rules.csv', rows = table(file, source, ['id', 'value', 'what it does'], Object.keys(RULES), ['what it does']), out = {};
   for (const [id, r] of Object.entries(rows)) { if (r.broken) continue; const [lo, hi, whole] = RULES[id], n = out[id] = number(file, r.line, `the value for "${id}"`, r.value, lo, hi); if (whole && n !== null && n % 1) fail(file, r.line, `the value for "${id}" has to be a whole number, but it says ${r.value}.`); }
   if (out.start_hour >= out.day_hours) fail(file, rows.start_hour.line, `"start_hour" is ${out.start_hour}, but the day only has ${out.day_hours} hours, counted from 0.`);
+  // the signals have to fit in the beacon, and the return signal has to come before the fleet
+  for (const id of ['signal_power', 'return_power']) if (out[id] > out.beacon_holds) fail(file, rows[id].line, `"${id}" is ${out[id]}, but the beacon only holds ${out.beacon_holds}.`);
+  if (out.return_hours >= out.fleet_hours) fail(file, rows.return_hours.line, `"return_hours" is ${out.return_hours}, but it has to be less than "fleet_hours", which is ${out.fleet_hours}.`);
   return out;
 }
 function readTiming(source) {

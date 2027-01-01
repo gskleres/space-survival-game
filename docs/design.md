@@ -2,7 +2,7 @@
 
 Treat everything here as the owner's working idea unless it is marked **Decided**, **Claude's placeholder** or **Claude's suggestion**. Only the owner can make something Decided. Last updated 1 January 2027.
 
-- `next-patch.md`: everything designed for the patch after 0.2, and what it still needs from the owner.
+- `next-patch.md`: everything designed for the patch after 0.3, and what it still needs from the owner.
 - `complex-air.md`: the detailed air system, set aside for a later, more complex version.
 
 ## The game
@@ -49,6 +49,7 @@ Easy should absolutely be easy. The player should not struggle.
 | Recycler efficiency | 90% | 70% | 50% | 30% |
 | Water (L) | 48 | 24 | 12 | 6 |
 | Power (kWh) | 100 | 50 | 25 | 12 |
+| Basic Drones | 4 | 3 | 2 | 1 |
 
 Starting food and calorie reserves are in `next-patch.md`. An older idea is that the pod is more damaged and more random items are lost on harder levels.
 
@@ -76,7 +77,7 @@ The numbers are in `game/data/rules.csv`, `difficulty.csv`, `thirst.csv` and `st
 - **Water Intake:** the only way to refill. 2 mL of water makes 1 L of oxygen, so 0.1 L makes 50 L. The crash made it inefficient.
 - Fractions are tracked but not shown or usable. The player dies 3 minutes after the display reaches 0.
 - **Claude's placeholder:** it holds up to 999 L.
-- Both parts can break and need repairs. That isn't in the game yet, because repairs aren't designed.
+- Both parts can break and need repairs. That isn't in the game yet, because those repairs aren't designed.
 
 ### Water and thirst
 
@@ -84,19 +85,55 @@ The numbers are in `game/data/rules.csv`, `difficulty.csv`, `thirst.csv` and `st
 - Thirst rises 1 per minute, awake or asleep. Each 0.1 L lowers it by 48, never below 0, and the excess is lost. Staying even takes 3 L per 24 hours.
 - The player sees only a label: Well Hydrated from 0, no label from 360, Thirsty from 720, Very Thirsty from 1,440, Dehydrated from 2,160, Severely Dehydrated from 2,880, Critically Dehydrated from 3,600. Death is at 4,320, which is 72 hours.
 - The player wakes at 718, as if they last drank when the ejection began at 01:00:00.
-- There is no ice. Where new water comes from is left for later.
+- There is no ice. New water comes from drones.
 
 ### Power
 
 - Measured in kWh. The recycler uses 1 kWh per 100 L of oxygen used, the same on every difficulty.
+- The owner turned down making the recycler 5 times cheaper, knowing that drones are a better use of power.
 - A solar panel, damaged in the crash, makes 0.25 kWh per hour of daylight. There are 20 hours of daylight.
+- **Repairs:** 10 scrap patches the panel, and 20 more fully repairs it (**Decided**). **Claude's placeholder:** it then makes 1 kWh per hour of daylight patched and 2 fully repaired, and a repair takes 1 minute.
 - **Claude's placeholder:** daylight runs from hour 10 to hour 30. The monitor always shows the sun.
 - The owner turned down lights, heating, the Sleep Pod and the Water Intake as things that use power.
+
+### Drones
+
+- **Decided:** a flight costs 2 kWh. The player chooses whether it looks for water or scrap. Flying alone takes 6 hours and has a 5% chance of a critical success, 10% moderate and 20% minor, which bring 10, 5 or 1 liters of water or pieces of scrap.
+- **Decided:** the player can pilot one instead, for a time they choose, which is 2.5 times as effective. Time passes as if awake.
+- **Approved suggestion from Claude:** a piloted flight is at most 6 hours, and its chances grow with its length. 6 hours finds something 87.5% of the time. Longer would make success certain. The owner first said any amount of time.
+- **Claude's placeholder:** sending a drone takes 1 minute. Drones don't break or get lost.
+
+### Winning: the Distress Beacon
+
+The first of the five paths, getting rescued. The owner wants to make the waiting more interesting later.
+
+1. The player charges the beacon from the pod's power and sends the distress signal.
+2. A reply says the rescue fleet is delayed.
+3. During the wait, a return signal arrives.
+4. The player sends a confirmation before the fleet is due.
+5. They survive until the fleet arrives, and win.
+
+- **Decided:** the beacon must already hold the charge when a signal arrives, or the signal is missed.
+- **Approved suggestions from Claude:** missing the reply means sending again. Missing the return signal, or confirming too late, calls the rescue off, and the player starts again with a new distress signal. The Pod AI warns the player to have the charge ready.
+- **Claude's placeholder:** it charges at 2 kWh per hour, whatever the game length. Signals are received by themselves, even while the player sleeps or pilots.
+
+The owner's full numbers are the goal. They find the short version diluted, but agreed to try it until there is enough in the game to fill the full length. `game_length` in `rules.csv` scales everything in this table: 0.2 is the short version and 1 is the full one.
+
+| | Short, in 0.3 | Full, the goal |
+|---|---|---|
+| Distress signal, and its reply | 20 kWh each | 100 each |
+| Return signal, and the confirmation | 40 kWh each | 200 each |
+| The beacon holds | 50 kWh | 250 |
+| The fleet's delay | 60 hours | 300 |
+| From sending to the reply (**Claude's placeholder**) | 8 hours | 40 |
+| From the reply to the return signal (**Claude's placeholder**) | 20 hours | 100 |
+
+In a simulation of careful play, the short version was always won on easy and medium, about 9 times in 10 on hard and 8 in 10 on brutal. Wins took about 3, 5, 6 and 7 planet days. Brutal is almost never won without piloting, and on the harder levels spare power has to be saved before the first signal.
 
 ### Losing
 
 - Running out of oxygen, or 72 hours without water. Going outside means instant death, but the player can't yet.
-- The Game Over screen shows the cause and how long the player survived. Its text is temporary.
+- The Game Over screen shows the cause and how long the player survived. Its text is temporary, and so is the text of the Rescued screen.
 
 ### Dropped
 
@@ -143,7 +180,9 @@ This is one of many possible main screens. They will all have a similar if not i
 - On a phone, names stay clear of the thumb: left and up, else left and down, else right and up. In the upper left corner they appear far down.
 - Displays for things that aren't in the game yet stay dark.
 - **Life support** opens a large overlay with big icons. The small display is for a glance. The overlay shows the recycler's efficiency and has its switch and the Water Intake.
-- **Water** opens the tank, with Drink. **Ship status** shows the clock and the power, with Rest. These placements are Claude's.
+- **Water** opens the tank, with Drink. **Ship status** shows the clock, the power, the solar panel and its repairs, with Rest. These placements are Claude's.
+- **Monitor:** clicking it opens the drones: how many are ready, what to look for, sending one alone and piloting one. Names, messages and buttons there are temporary text.
+- **Communications log** ends with the Distress Beacon: its charge, the charging switch and the signals.
 - **Communications log** shows the time, then everything that happened. "I rested for 4 hours." "I used a med kit." "I became Hungry." are the owner's samples. The rest of its lines are temporary. Its light blinks when there is something new.
 - **Sleep Pod** (called the stasis pod before 0.2): closed while the player sleeps, open otherwise. Clicking it offers Sleep.
 - Other pop-ups open below the monitor. Food and First Aid have nothing in them yet.
@@ -161,13 +200,12 @@ This is one of many possible main screens. They will all have a similar if not i
 
 - The final title
 - What clicking food and first aid does
-- What can be clicked in the monitor, and where the pod's controls go
-- How the player gathers anything without going outside
+- Where the pod's controls go
 - How the pod moves
 - Green, yellow and red status colors, and whether they apply to things the player has or lacks
 - The inventory
 - Saving. For now, closing the page ends the game.
-- What breaks, how repairs work, and what they cost
+- What breaks, and how anything other than the solar panel is repaired
 - What else changes between runs
 - RPG systems, combat, characters and sound
 

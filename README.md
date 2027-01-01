@@ -2,7 +2,7 @@
 
 A turn-based, pixel art, roguelike survival game set in an escape pod on a hostile planet. Working title: Voidflight.
 
-The current version is 0.2. `docs/patches.md` lists what is in it.
+The current version is 0.3. `docs/patches.md` lists what is in it.
 
 | Folder | What it holds |
 |---|---|
@@ -30,12 +30,12 @@ Private pages, visible only to the owner unless they share them:
 Everything is in `game/data/`:
 
 - `difficulty.csv`: what each difficulty level starts with
-- `rules.csv`: how fast things are used up, the length of the day, and the other numbers behind the rules
+- `rules.csv`: how fast things are used up, the length of the day, and the numbers behind drones, repairs and the beacon. `game_length` shrinks the beacon's numbers: 1 is the owner's full length, 0.2 is 5 times shorter
 - `thirst.csv`: the thirst labels, and the thirst each one starts from. A label with no name isn't shown.
 - `stats.csv`: the name and maximum of each number the game keeps track of
 - `timing.csv`: how long the parts of the intro and menu take, and how fast a tap fast forwards, and how the glow on phones pulses
 - `intro.yaml`: the intro's text, and when each text starts
-- `text.yaml`: the text on the main screen, in the log and on the Game Over screen
+- `text.yaml`: the text on the main screen, in the log, what the Pod AI says, and the Game Over and Rescued screens
 
 CSV files open in any spreadsheet program; save them as CSV with commas. YAML files open in any text editor. Keep the ids in the first column of the CSV files as they are, because the code looks them up.
 

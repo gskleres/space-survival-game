@@ -74,6 +74,10 @@ canvas{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:
 .wide .choose{flex-wrap:nowrap}.wide .choose .much{flex:1 1 auto;order:0;white-space:nowrap}#room.wide .choose .go{flex:1 1 auto;white-space:nowrap}
 #room.wide #pop:not(.said){width:min(100%,calc(var(--ps)*34))}
 #room.low #body{padding:.3em .7em .45em;min-height:0}#room.low #pop header{padding-top:0;padding-bottom:0}
+/* drones and the Distress Beacon */
+#body button.wide{display:block;width:100%;margin-top:6px}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1em}.pick{display:flex;flex-wrap:wrap;gap:6px}#body .pick .alone{flex:1 0 100%}#room.wide #body .pick .alone{flex:2 0 auto}#body .pick button{flex:1}#body .pick [aria-pressed=true]{background:#9ad6ee;color:#140f0a}
+.beacon{margin-top:.4em;padding-top:.5em;border-top:var(--art) solid #2c2838}
 /* the message when the player wakes up */
 #pop.said{cursor:pointer}#pop.said header{display:none}#pop.said #body{position:relative;padding-right:3.2em}
 #pop.said .next{position:absolute;right:.3em;bottom:.3em;width:max(44px,2em);height:max(44px,2em);border:0;background:none;cursor:pointer;animation:nudge 1s steps(4) infinite alternate}
@@ -83,7 +87,7 @@ canvas{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:
 #body .when{color:#9ad6ee}#body .entry{padding-bottom:.3em}
 /* the end of a game */
 #over{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5em;padding:16px;background:rgba(5,4,9,.9);text-align:center}
-#over h2{margin:0;font:inherit;font-size:2.4em;line-height:1;color:#ff5a3a}#over p{margin:0}
+#over h2{margin:0;font:inherit;font-size:2.4em;line-height:1;color:#ff5a3a}#over p{margin:0}#over.won h2{color:#f5d36a}
 #overMenu{min-height:48px;margin-top:.8em;padding:0 1em .06em;border:0;border-radius:0;background:#c99825;color:#140f0a;font:inherit;cursor:pointer;touch-action:manipulation}
 #overMenu:focus-visible{outline:2px solid #fdf3dc;outline-offset:3px}
 
