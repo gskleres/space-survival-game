@@ -51,52 +51,85 @@ parts:
   ship: Ship Status
   monitor: Monitor
 
-# Buttons and short labels. Temporary text, until the owner writes it.
+# Short labels. Temporary text, until the owner writes it.
 screen:
-  sleep: Sleep
-  rest: Rest
-  drink: Drink
-  add_water: Add water
-  turn_on: Turn on
-  turn_off: Turn off
   time: Time
   in_tank: "{amount} liters in the tank"
   recycler: "Recycler: {percent}%"
   on: "On"
   off: "Off"
   no_power: No power
-  makes_oxygen: Makes {oxygen} liters of oxygen
-  oxygen_full: The oxygen store is full.
   no_water: The water tank is empty.
   solar_day: "Solar panel: {amount} kWh per hour"
   solar_night: "Solar panel: no daylight"
   nothing_yet: Nothing here yet.
+  pod_info: "You use 1 liter of oxygen every {asleep} minutes asleep, and every {awake} minutes awake."
   log_empty: No messages.
   drones_ready: "Drones ready: {ready} of {all}"
   scrap: "Scrap: {amount}"
-  look_water: Water
-  look_scrap: Scrap
-  launch: Send alone for {time}
-  pilot: Pilot
   flight_cost: Each flight uses {power} kWh.
-  no_drone: No drone is ready.
-  low_power: Not enough power for a flight. It takes {power} kWh.
   back_water: "Looking for water: back in {time}"
   back_scrap: "Looking for scrap: back in {time}"
   panel_damaged: "Solar panel: damaged"
   panel_patched: "Solar panel: patched"
   panel_repaired: "Solar panel: fully repaired"
-  patch: Patch for {amount} scrap
-  repair: Repair for {amount} scrap
   beacon: "Distress Beacon: {amount} of {most} kWh"
-  charge: Charge
-  stop_charging: Stop charging
-  send_signal: Send distress signal ({power} kWh)
-  send_confirmation: Send confirmation ({power} kWh)
+  charging: Charging
   reply_in: "Reply in {time}. Needs {power} kWh."
   return_in: "Return signal in {time}. Needs {power} kWh."
   confirm_in: "Time left to confirm: {time}"
   fleet_in: "Rescue fleet arrives in {time}"
+
+# The next action bar at the bottom. Temporary text, until the owner writes it, except NEXT ACTION and TAP TO SELECT NEXT ACTION.
+# The game adds the time an action takes after its name, like (6 hours).
+bar:
+  next: "NEXT ACTION:"
+  empty: TAP TO SELECT NEXT ACTION
+  sleep: Sleep
+  rest: Rest
+  drink: Drink {amount} L
+  make_oxygen: Make {oxygen} L Oxygen from {amount} L Water
+  recycler_on: Turn Recycler On
+  recycler_off: Turn Recycler Off
+  send_water: Send Drone for Water
+  send_scrap: Send Drone for Scrap
+  back_in: Back in {time}
+  pilot_water: Pilot Drone for Water
+  pilot_scrap: Pilot Drone for Scrap
+  patch_panel: Patch Solar Panel
+  repair_panel: Fully Repair Solar Panel
+  charge: Charge Beacon
+  stop_charging: Stop Charging Beacon
+  send_signal: Send Distress Signal
+  send_confirmation: Send Confirmation
+  hours: Hours
+  minutes: Minutes
+  liters: Liters
+  tenths: Tenths
+  set: Set
+  cancel: Cancel
+  # The names of the icons and arrows, for screen readers and for pointing at them with a mouse
+  rest_group: Rest
+  water_group: Water and air
+  drones_group: Drones
+  repairs_group: Repairs
+  beacon_group: Beacon
+  go: Do the next action
+  up: Move the list up
+  down: Move the list down
+
+# What an action that can't be done yet needs, in red. Temporary text, until the owner writes it.
+needs:
+  scrap: Needs {amount} scrap
+  power: Needs {power} kWh
+  drone: Needs a drone that is ready
+  water: Needs water
+  oxygen_full: Oxygen is full
+  repaired: Already fully repaired
+  beacon_power: Needs {power} kWh in the beacon
+  signal_sent: Signal already sent
+  return_signal: Needs a return signal
+  confirmed: Already confirmed
 
 # The end of the game. Temporary text, until the owner writes it.
 game_over:

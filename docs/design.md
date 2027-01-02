@@ -1,8 +1,8 @@
 # Design so far
 
-Treat everything here as the owner's working idea unless it is marked **Decided**, **Claude's placeholder** or **Claude's suggestion**. Only the owner can make something Decided. Last updated 1 January 2027.
+Treat everything here as the owner's working idea unless it is marked **Decided**, **Claude's placeholder** or **Claude's suggestion**. Only the owner can make something Decided. Last updated 2 January 2027.
 
-- `next-patch.md`: everything designed for the patch after 0.3, and what it still needs from the owner.
+- `next-patch.md`: everything designed and not built yet, and what it still needs from the owner.
 - `complex-air.md`: the detailed air system, set aside for a later, more complex version.
 
 ## The game
@@ -64,6 +64,20 @@ The numbers are in `game/data/rules.csv`, `difficulty.csv`, `thirst.csv` and `st
 - Rest passes time while awake. The player chooses how long.
 - **Claude's placeholder:** drinking, adding water and flipping the recycler switch take 1 minute each. Sleeping and resting can be set to the minute, up to 40 hours at a time.
 - Nothing wakes the player early. Whether anything should is undecided.
+
+### Choosing an action: the next action bar
+
+**Decided** by the owner for 0.4, unless marked:
+
+- It is the only way to act. The displays only give information.
+- **Arrow:** in the bottom right corner. It does the action that is ready. It glows briefly every 4 seconds, and is gray and disabled when no action is ready.
+- **Bar:** a long button attached to the left of the arrow. It says "NEXT ACTION:" with the action below it, or "TAP TO SELECT NEXT ACTION" at the start and after each action.
+- **List:** tapping the bar opens a pop-up above it, with the groups as icons on the left. Tapping an icon shows its actions on the right, written like "Pilot Drone (6 hours)". Tapping an action makes it the next action.
+- **Groups:** rest; water and air; drones; repairs; beacon. Suggested by Claude, and approved with the plan.
+- **Long lists:** a thin arrow button below moves the list by one, and one above moves it back. Holding it repeats every 0.75 seconds. Each arrow only shows while something is hidden on its side.
+- **Time:** a smaller pop-up shows hours and minutes, each with + and -.
+- **Actions that can't be done yet** stay in the list, grayed out, with what they need in bold red.
+- **Claude's placeholders:** the same small pop-up sets liters and tenths for drinking and making oxygen. Holding + or - repeats quickly. The bar appears when the player wakes up. Nothing shows on the right until an icon is tapped, and the last group is remembered. On wide or very small screens the list covers part of the monitor. The icons, and all its words other than the two quoted above, are temporary.
 
 ### Opening
 
@@ -176,17 +190,17 @@ This is one of many possible main screens. They will all have a similar if not i
 - **Below it:** the chair (not clickable), ship status on the right, a side table with a comms device on the left, and the Sleep Pod.
 - On a phone or tablet, everything that can be tapped glows in turn: 0.5 seconds up to full and 0.5 seconds back to nothing, both easing out, then a 4-second wait, so each one glows once every 5 seconds. The first starts when the screen has faded in, and each of the others 0.25 to 0.5 seconds after the one before, in a random order picked once per game (decided by the owner). On a computer, things light up on hover instead.
 - Claude's placeholders for the glow: it looks like the hover highlight, it hides while a pop-up is open, and it is faint and steady on devices set to reduce motion.
-- No words except the thirst label. Names appear on hover, or tap and hold on a phone.
+- No words except the thirst label and the next action bar. Names appear on hover, or tap and hold on a phone.
 - On a phone, names stay clear of the thumb: left and up, else left and down, else right and up. In the upper left corner they appear far down.
 - Displays for things that aren't in the game yet stay dark.
-- **Life support** opens a large overlay with big icons. The small display is for a glance. The overlay shows the recycler's efficiency and has its switch and the Water Intake.
-- **Water** opens the tank, with Drink. **Ship status** shows the clock, the power, the solar panel and its repairs, with Rest. These placements are Claude's.
-- **Monitor:** clicking it opens the drones: how many are ready, what to look for, sending one alone and piloting one. Names, messages and buttons there are temporary text.
-- **Communications log** ends with the Distress Beacon: its charge, the charging switch and the signals.
+- **Life support** opens a large overlay with big icons. The small display is for a glance. The overlay shows the recycler's efficiency, and whether it is on.
+- **Water** shows the tank. **Ship status** shows the clock, the power, the scrap and the solar panel. These placements are Claude's.
+- **Monitor:** clicking it opens the drones: how many are ready, where the others are and what the last one found. Names and messages there are temporary text.
+- **Communications log** ends with the Distress Beacon: its charge and the signals.
 - **Communications log** shows the time, then everything that happened. "I rested for 4 hours." "I used a med kit." "I became Hungry." are the owner's samples. The rest of its lines are temporary. Its light blinks when there is something new.
-- **Sleep Pod** (called the stasis pod before 0.2): closed while the player sleeps, open otherwise. Clicking it offers Sleep.
+- **Sleep Pod** (called the stasis pod before 0.2): closed while the player sleeps, open otherwise. Clicking it says how much oxygen sleeping uses (Claude's placeholder, temporary text).
 - Other pop-ups open below the monitor. Food and First Aid have nothing in them yet.
-- **Test panel:** a tool for the owner, not part of the finished game. A small Test button in the lower right corner opens a list of every number, and changes show right away. It leaves the displays uncovered.
+- **Test panel:** a tool for the owner, not part of the finished game. A small Test button above the next action bar opens a list of every number, and changes show right away. It leaves the displays uncovered.
 
 ## Technology
 

@@ -18,10 +18,13 @@ const TEXT = {
   log: { slept: ['time'], rested: ['time'], drank: ['amount'], added_water: ['oxygen', 'amount'], recycler_on: [], recycler_off: [], thirst: ['label'], oxygen_out: [], power_out: [], launched_water: [], launched_scrap: [], piloted_water: ['time'], piloted_scrap: ['time'], found_water: ['amount'], found_scrap: ['amount'], found_nothing: [], patched: [], repaired: [], charging_on: [], charging_off: [] },
   pod_ai: { sent: ['time', 'power'], reply: ['delay', 'time', 'power'], missed_reply: ['power'], returned: ['time', 'power'], missed_return: ['power'], late: [], confirmed: ['time'] },
   parts: { life: [], food: [], water: [], aid: [], pod: [], log: [], ship: [], monitor: [] },
-  screen: { sleep: [], rest: [], drink: [], add_water: [], turn_on: [], turn_off: [], time: [], in_tank: ['amount'], recycler: ['percent'], on: [], off: [], no_power: [], makes_oxygen: ['oxygen'], oxygen_full: [], no_water: [], solar_day: ['amount'], solar_night: [], nothing_yet: [], log_empty: [],
-    drones_ready: ['ready', 'all'], scrap: ['amount'], look_water: [], look_scrap: [], launch: ['time'], pilot: [], flight_cost: ['power'], no_drone: [], low_power: ['power'], back_water: ['time'], back_scrap: ['time'],
-    panel_damaged: [], panel_patched: [], panel_repaired: [], patch: ['amount'], repair: ['amount'],
-    beacon: ['amount', 'most'], charge: [], stop_charging: [], send_signal: ['power'], send_confirmation: ['power'], reply_in: ['time', 'power'], return_in: ['time', 'power'], confirm_in: ['time'], fleet_in: ['time'] },
+  screen: { time: [], in_tank: ['amount'], recycler: ['percent'], on: [], off: [], no_power: [], no_water: [], solar_day: ['amount'], solar_night: [], nothing_yet: [], pod_info: ['asleep', 'awake'], log_empty: [],
+    drones_ready: ['ready', 'all'], scrap: ['amount'], flight_cost: ['power'], back_water: ['time'], back_scrap: ['time'],
+    panel_damaged: [], panel_patched: [], panel_repaired: [], 
+    charging: [], beacon: ['amount', 'most'], reply_in: ['time', 'power'], return_in: ['time', 'power'], confirm_in: ['time'], fleet_in: ['time'] },
+  bar: { next: [], empty: [], sleep: [], rest: [], drink: ['amount'], make_oxygen: ['oxygen', 'amount'], recycler_on: [], recycler_off: [], send_water: [], send_scrap: [], back_in: ['time'], pilot_water: [], pilot_scrap: [], patch_panel: [], repair_panel: [],
+    charge: [], stop_charging: [], send_signal: [], send_confirmation: [], hours: [], minutes: [], liters: [], tenths: [], set: [], cancel: [], rest_group: [], water_group: [], drones_group: [], repairs_group: [], beacon_group: [], go: [], up: [], down: [] },
+  needs: { scrap: ['amount'], power: ['power'], drone: [], water: [], oxygen_full: [], repaired: [], beacon_power: ['power'], signal_sent: [], return_signal: [], confirmed: [] },
   game_over: { title: [], oxygen: [], thirst: [], survived: ['time'], won_title: [], won: [], menu: [] }
 };
 const TIMES = ['line_every', 'line_fade', 'scene_hold', 'fade_to_black', 'menu_fade_in', 'menu_buttons', 'fast_forward', 'glow_in', 'glow_out', 'glow_wait', 'glow_gap_min', 'glow_gap_max'];

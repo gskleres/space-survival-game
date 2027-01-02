@@ -33,7 +33,7 @@ with sync_playwright() as p:
             if s == 3: g.add_style_tag(content='#version{visibility:hidden}')
             check(same(shot(g, 'new'), shot(old, 'old')), f'{w}: scene {s} at {t} s differs from the mockup')
         g.add_style_tag(content='#version{visibility:visible!important}'); g.wait_for_timeout(50); g.screenshot(path=f'menu_{w}.png')
-        v = rect(g, '#version'); check(g.inner_text('#version') == '0.3' and inside(v, w, h) and v[2] > w - 30 and v[1] < 30, f'{w}: version number {v}')
+        v = rect(g, '#version'); check(g.inner_text('#version') == '0.4' and inside(v, w, h) and v[2] > w - 30 and v[1] < 30, f'{w}: version number {v}')
 
         # a tap fast forwards one scene 10 times, without speeding up anything that flashes, and can't press a menu button
         spot = rect(g, '#replay'); x, y = (spot[0] + spot[2]) / 2, (spot[1] + spot[3]) / 2
@@ -74,40 +74,92 @@ with sync_playwright() as p:
         for k in ['life', 'water', 'ship', 'food', 'aid', 'log', 'monitor']: # info only while asleep
             part(k); check(g.is_visible('#pop') and not g.query_selector('#body button.do'), f'{w}: {k} offers an action while the player is asleep'); tap('#close')
 
+        check(g.is_hidden('#bar'), f'{w}: the next action bar shows while the player is asleep')
+
         # waking up
         part('pod'); fits('wake'); check(g.inner_text('#body').strip().startswith('Pod AI: Hello, Worker 232. You have been unconscious for 11.6 hours.'), f'{w}: the message is wrong'); tap('#pop'); check(g.is_hidden('#veil'), f'{w}: tapping the message did not continue')
         part('log'); fits('log'); check('01:11:58 Pod AI: Hello, Worker 232.' in g.inner_text('#body'), f'{w}: the message is not in the log'); tap('#close')
 
+        # the next action bar: empty at first, and the displays only give information
+        bar = lambda: g.inner_text('#next').split('\n')
+        idle = lambda what: check(bar() == ['TAP TO SELECT NEXT ACTION'] and g.is_disabled('#go'), f'{w}: {what}: the bar says {bar()}')
+        idle('at the start'); r = rect(g, '#bar'); check(inside(r, w, h) and r[2] > w - 12 and r[3] > h - 12 and rect(g, '#next')[2] == rect(g, '#go')[0] and rect(g, '#go')[2] == r[2], f'{w}: the bar is in the wrong place {r}'); g.screenshot(path=f'bar_{w}.png')
+        for k in ['life', 'water', 'ship', 'pod', 'food', 'aid', 'log', 'monitor']:
+            part(k); fits(k); check(len(g.query_selector_all('#pop button:visible:not(.stat)')) == 1, f'{w}: {k} still has buttons'); tap('#close')
+        seen = '#actions .action:not([hidden])'
+        def reveal(box, want): # scrolls a list with its arrows until the button shows
+            for way in ('down', 'up'):
+                while not g.is_visible(want) and g.evaluate('s=>{const e=document.querySelector(s);return !e.hidden&&e.style.visibility!="hidden"}', f'{box} .{way}'): tap(f'{box} .{way}')
+            check(g.is_visible(want), f'{w}: {want} can not be reached')
+        def find(group, action):
+            if g.is_hidden('#choices'): tap('#next')
+            reveal('#groups', f'[data-group={group}]'); tap(f'[data-group={group}]'); reveal('#actions', f'[data-action={action}]')
+        def queue(group, action, *steps):
+            find(group, action); tap(f'[data-action={action}]')
+            if g.is_visible('#amount'):
+                check(inside(rect(g, '#amount'), w, h), f'{w}: the amount pop-up is cut off')
+                for q in steps: tap(f'[data-step="{q}"]')
+                tap('#amount .set')
+            check(g.is_hidden('#choices') and bar()[0] == 'NEXT ACTION:' and len(bar()) == 2 and g.is_enabled('#go'), f'{w}: {action} is not ready: {bar()}')
+            check(g.evaluate('(()=>{const e=document.querySelector("#next .what");return e.scrollWidth<=document.querySelector("#next").clientWidth})()'), f'{w}: {bar()} is cut off')
+        def do(group, action, *steps): queue(group, action, *steps); said = bar()[1]; tap('#go'); return said
+
+        # the pop-up sits above the bar, and its two lists move one at a time
+        tap('#next'); r = rect(g, '#sheet'); check(inside(r, w, h) and r[3] <= rect(g, '#bar')[1], f'{w}: the list is in the wrong place {r}'); check(not g.query_selector_all(seen), f'{w}: actions show before a group is picked')
+        if h > 600 and h > w: check(r[1] >= g.evaluate('room.mon()')[3], f'{w}: the list covers the monitor')
+        for group in ['rest', 'water', 'drones', 'repairs', 'beacon']:
+            reveal('#groups', f'[data-group={group}]'); tap(f'[data-group={group}]'); g.screenshot(path=f'list_{group}_{w}.png')
+            for q in g.query_selector_all(seen + ',#groups .group:not([hidden])'):
+                q = q.bounding_box(); check(q['height'] >= 44 and q['y'] >= r[1] and q['y'] + q['height'] <= r[3] + .5, f'{w}: a button in {group} is cut off or too small')
+        arrows = lambda box: g.evaluate('b=>["up","down"].map(k=>{const e=document.querySelector(b+" ."+k);return !e.hidden&&e.style.visibility!="hidden"})', box)
+        shown = lambda: g.evaluate('[...document.querySelectorAll("#groups .group")].map(e=>+!e.hidden)'); reveal('#groups', '[data-group=rest]'); first = shown()
+        if sum(first) < 5: # too short for all five icons
+            check(arrows('#groups') == [False, True], f'{w}: arrows at the top {arrows("#groups")}'); tap('#groups .down'); check(shown() == [0] + first[:-1] and arrows('#groups')[0], f'{w}: one step went from {first} to {shown()}')
+            reveal('#groups', '[data-group=beacon]'); check(arrows('#groups') == [True, False], f'{w}: arrows at the bottom {arrows("#groups")}')
+        else: check(arrows('#groups') == [False, False], f'{w}: arrows on a list that fits')
+        if touch: g.touchscreen.tap(3, h / 2)
+        else: g.mouse.click(5, 5)
+        check(g.is_hidden('#choices'), f'{w}: a tap outside did not close the list')
+
+        if w == 320: # holding an arrow moves the list every 0.75 seconds
+            tap('#next'); reveal('#groups', '[data-group=rest]'); a = rect(g, '#groups .down'); g.mouse.move((a[0] + a[2]) / 2, (a[1] + a[3]) / 2); top = lambda: shown().index(1); g.mouse.down(); got = [top()]; g.wait_for_timeout(500); got.append(top()); g.wait_for_timeout(500); got.append(top()); g.mouse.up(); g.wait_for_timeout(900); got.append(top())
+            check(got == [1, 1, 2, 2], f'{w}: holding the arrow went {got}'); tap('#next')
+
+        # what can't be done yet says what it needs in bold red
+        find('repairs', 'panel'); need = '[data-action=panel] .need'; check(g.is_disabled('[data-action=panel]') and g.inner_text(need) == 'Needs 10 scrap', f'{w}: the repair needs nothing')
+        check(g.evaluate('s=>{const c=getComputedStyle(document.querySelector(s));return [c.color,c.fontWeight]}', need) == ['rgb(255, 90, 74)', '700'], f'{w}: what is needed is not red and bold')
+        find('beacon', 'send_signal'); check('Needs 20 kWh in the beacon' in g.inner_text('[data-action=send_signal]'), f'{w}: the signal needs nothing'); tap('#next')
+
         # every action
-        part('life'); fits('life'); tap('[data-k=flip]'); check('Off' in g.inner_text('.run'), f'{w}: the recycler did not turn off'); tap('[data-k=flip]'); tap('[data-k=add1]'); check('100 liters' in g.inner_text('.note'), f'{w}: two steps of water should make 100 L'); tap('[data-k=add]'); tap('#close')
-        part('water'); fits('water'); tap('[data-k=drink]'); tap('#close')
+        check(do('water', 'recycler') == 'Turn Recycler Off (1 min)' and not g.evaluate('Play.state.recyclerOn'), f'{w}: the recycler did not turn off'); idle('after an action'); do('water', 'recycler')
+        check(do('water', 'make_oxygen', 'tenths+') == 'Make 100 L Oxygen from 0.2 L Water (1 min)', f'{w}: two steps of water should make 100 L'); check(do('water', 'drink') == 'Drink 0.5 L (1 min)', f'{w}: drinking')
         check(label('water') == 'Water: 23.3' and label('life') == 'Life Support: Oxygen 799' and '01:12:02' in label('ship'), f'{w}: after four actions: {label("life")}, {label("water")}, {label("ship")}')
-        part('ship'); fits('ship'); tap('[data-k=rest60]'); tap('[data-k=rest]'); g.wait_for_timeout(1700); check('01:14:02' in label('ship'), f'{w}: resting 2 hours: {label("ship")}')
-        part('pod'); fits('pod'); tap('[data-k=sleep]'); g.wait_for_timeout(2300); check('01:21:02' in label('ship') and g.is_hidden('#veil'), f'{w}: sleeping 7 hours: {label("ship")}')
+        queue('rest', 'sleep'); check(bar()[1] == 'Sleep (7 hours)' and '01:12:02' in label('ship'), f'{w}: picking an action moved the clock: {bar()}'); g.screenshot(path=f'queued_{w}.png')
+        find('rest', 'rest'); tap('[data-action=rest]'); g.screenshot(path=f'amount_{w}.png'); tap('#amount .back'); check(g.is_visible('#choices') and bar()[1] == 'Sleep (7 hours)', f'{w}: Cancel changed the action'); tap('#next')
+        check(do('rest', 'rest', 'hours+', 'minutes+', 'minutes-') == 'Rest (2 hours)', f'{w}: setting the time'); g.wait_for_timeout(1700); check('01:14:02' in label('ship'), f'{w}: resting 2 hours: {label("ship")}')
+        do('rest', 'sleep'); g.wait_for_timeout(2300); check('01:21:02' in label('ship') and g.is_hidden('#veil'), f'{w}: sleeping 7 hours: {label("ship")}'); idle('after sleeping')
 
         # drones, repairs and the Distress Beacon, with the luck fixed: 0 is always a critical success
         over = lambda: g.evaluate('room.mon()')[3]
         def under(what): fits(what); check(rect(g, '#pop')[1] >= over() - 1, f'{w}: {what} covers the monitor')
-        g.evaluate('Rules.random=()=>0;Play.state.power=90;Play.state.oxygen=999;0'); part('monitor'); under('drones'); check('Drones ready: 3 of 3' in g.inner_text('#body'), f'{w}: the drones are wrong')
-        tap('[data-k=look_scrap]'); tap('[data-k=launch]'); check('2 of 3' in g.inner_text('#body') and 'Looking for scrap: back in 5 hours 59 minutes' in g.inner_text('#body'), f'{w}: no drone left: ' + g.inner_text('#body')); under('launched')
-        tap('[data-k=launch]'); tap('[data-k=pilot]'); g.wait_for_timeout(1700); check(g.is_visible('#pop') and 'Scrap: 30' in g.inner_text('#body') and '3 of 3' in g.inner_text('#body'), f'{w}: piloting: ' + g.inner_text('#body')); tap('#close')
+        g.evaluate('Rules.random=()=>0;Play.state.power=90;Play.state.oxygen=999;0'); part('monitor'); under('drones'); check('Drones ready: 3 of 3' in g.inner_text('#body'), f'{w}: the drones are wrong'); tap('#close')
+        check(do('drones', 'send_scrap') == 'Send Drone for Scrap (1 min)', f'{w}: sending'); part('monitor'); check('2 of 3' in g.inner_text('#body') and 'Looking for scrap: back in 5 hours 59 minutes' in g.inner_text('#body'), f'{w}: no drone left: ' + g.inner_text('#body')); under('launched'); tap('#close')
+        do('drones', 'send_scrap'); check(do('drones', 'pilot_scrap') == 'Pilot Drone for Scrap (6 hours)', f'{w}: piloting'); g.wait_for_timeout(1700); check(g.is_visible('#pop') and 'Scrap: 30' in g.inner_text('#body') and '3 of 3' in g.inner_text('#body'), f'{w}: piloting: ' + g.inner_text('#body')); tap('#close')
         check(g.evaluate('Play.state.power') < 90, f'{w}: flights were free')
-        part('ship'); under('repair'); tap('[data-k=repair]'); check('patched' in g.inner_text('#body') and 'Scrap: 20' in g.inner_text('#body'), f'{w}: patching'); tap('[data-k=repair]'); check('fully repaired' in g.inner_text('#body') and not g.query_selector('[data-k=repair]'), f'{w}: repairing'); tap('#close')
-        part('log'); under('beacon'); check(g.is_disabled('[data-k=send_signal]'), f'{w}: an empty beacon can send'); tap('[data-k=charge]'); check('Stop charging' in g.inner_text('#body'), f'{w}: not charging'); g.evaluate('Play.state.beacon=50;room.refresh()'); tap('[data-k=send_signal]')
+        do('repairs', 'panel'); part('ship'); under('repair'); check('patched' in g.inner_text('#body') and 'Scrap: 20' in g.inner_text('#body'), f'{w}: patching'); tap('#close'); do('repairs', 'panel'); part('ship'); check('fully repaired' in g.inner_text('#body'), f'{w}: repairing'); tap('#close')
+        find('repairs', 'panel'); check(g.is_disabled('[data-action=panel]'), f'{w}: a third repair'); tap('#next')
+        do('beacon', 'charge'); part('log'); under('beacon'); check('Charging' in g.inner_text('.beacon'), f'{w}: not charging'); tap('#close'); g.evaluate('Play.state.beacon=50;room.refresh()'); do('beacon', 'send_signal')
         fits('message'); check('reply should arrive in 8 hours' in g.inner_text('#body') and '20 kWh' in g.inner_text('#body'), f'{w}: no warning: ' + g.inner_text('#body')); tap('#pop')
-        def hours(n):
-            g.evaluate('()=>{const s=Play.state;s.oxygen=999;s.thirst=0;s.power=90}'); part('ship'); g.evaluate('0'); tap('[data-k=rest60]')
-            for _ in range(n - 2): tap('[data-k=rest60]')
-            tap('[data-k=rest]'); g.wait_for_timeout(1700)
+        def hours(n): g.evaluate('()=>{const s=Play.state;s.oxygen=999;s.thirst=0;s.power=90}'); g.evaluate('n=>room.skip(n*60,false)', n); g.wait_for_timeout(300)
         hours(8); check('delayed' in g.inner_text('#body') and '60 hours' in g.inner_text('#body') and '40 kWh' in g.inner_text('#body'), f'{w}: no reply: ' + g.inner_text('#body')); fits('reply'); tap('#pop')
         hours(20); check('confirmation within 40 hours' in g.inner_text('#body'), f'{w}: no return signal: ' + g.inner_text('#body')); tap('#pop'); g.evaluate('Play.state.beacon=50;0')
-        part('log'); under('confirm'); tap('[data-k=send_confirmation]'); check('Confirmation sent' in g.inner_text('#body'), f'{w}: not confirmed'); tap('#pop'); check(g.is_hidden('#veil'), f'{w}: a message is stuck')
+        part('log'); under('confirm'); tap('#close'); do('beacon', 'send_confirmation'); check('Confirmation sent' in g.inner_text('#body'), f'{w}: not confirmed'); tap('#pop'); check(g.is_hidden('#veil'), f'{w}: a message is stuck')
         hours(40); check(g.is_visible('#over') and g.inner_text('#overTitle') == 'Rescued', f'{w}: no rescue'); g.screenshot(path=f'won_{w}.png')
         tap('#overMenu'); g.wait_for_timeout(5200); tap('#survive'); tap('[data-level=medium]'); g.wait_for_timeout(2600); part('pod'); tap('#pop')
 
         # the test panel
         parts = ['life', 'food', 'water', 'aid', 'log', 'ship']
-        for k in parts: check(apart(rect(g, '#testOpen'), rect(g, f'#keys [data-part={k}]')), f'{w}: the Test button is on {k}')
+        for k in parts: check(apart(rect(g, '#testOpen'), rect(g, '#bar')) and apart(rect(g, '#testOpen'), rect(g, f'#keys [data-part={k}]')), f'{w}: the Test button is on {k}')
         tap('#testOpen'); r = rect(g, '#test'); check(inside(r, w, h), f'{w}: the test panel is cut off {r}')
         for k in ['life', 'food', 'water', 'aid', 'ship']: check(apart(r, rect(g, f'#keys [data-part={k}]')), f'{w}: the test panel covers {k}')
         check(g.evaluate('(()=>{const e=document.getElementById("testRows");return e.scrollWidth<=e.clientWidth})()'), f'{w}: the test panel scrolls sideways')
@@ -118,7 +170,7 @@ with sync_playwright() as p:
         tap('#testReset'); check(label('water') == 'Water: 24.0' and '01:11:58' in label('ship'), f'{w}: Reset did not work'); g.fill('#test_oxygen', '1'); g.fill('#test_water', '0'); tap('#testClose'); check(g.is_hidden('#test'), f'{w}: the test panel did not close')
 
         # losing, and back to the menu for another game
-        part('ship'); tap('[data-k=rest]'); g.wait_for_timeout(1900); check(g.is_visible('#over') and 'ran out of oxygen' in g.inner_text('#overWhy'), f'{w}: no Game Over'); g.screenshot(path=f'over_{w}.png')
+        do('rest', 'rest'); g.wait_for_timeout(1900); check(g.is_visible('#over') and 'ran out of oxygen' in g.inner_text('#overWhy'), f'{w}: no Game Over'); g.screenshot(path=f'over_{w}.png')
         tap('#overMenu'); g.wait_for_timeout(5200); check(g.is_visible('#survive') and g.is_hidden('#room'), f'{w}: the menu did not come back'); tap('#survive'); tap('[data-level=brutal]'); g.wait_for_timeout(2600)
         check(g.evaluate('room.glows()') != starts, f'{w}: the second game glows in the same order')
         check(label('water') == 'Water: 6.0' and label('life') == 'Life Support: Oxygen 500' and g.evaluate('Play.log.length') == 0 and not g.evaluate('Play.state.awake'), f'{w}: the second game did not start fresh')
@@ -171,7 +223,7 @@ with sync_playwright() as p:
         for f, a, z, line in [
             ('stats.csv', 'Oxygen,999', 'Oxygen,lots', 2), ('stats.csv', 'power,', 'pwoer,', 5), ('stats.csv', 'id,name', 'id;name', 1), ('stats.csv', 'Water,99.9', 'Water,', 4), ('stats.csv', 'Thirst,4319', '"Thirst,4319', 3), ('stats.csv', 'power,Power', 'water,Power', 5),
             ('difficulty.csv', 'Easy,800', 'Easy,8000', 2), ('difficulty.csv', 'hard,', 'harsh,', 4), ('thirst.csv', 'Thirsty,720', 'Thirsty,300', 4), ('thirst.csv', 'Hydrated,0', 'Hydrated,5', 2), ('rules.csv', 'oxygen_awake,2', 'oxygen_awake,0', 5), ('rules.csv', 'start_hour,11', 'start_hour,40', 3), ('rules.csv', 'action_minutes,1', 'action_minutes,1.5', 14),
-            ('timing.csv', '0.4', '0,4', 3), ('timing.csv', '1.1', '0', 5), ('timing.csv', 'forward,10', 'forward,0', 8), ('timing.csv', 'glow_out,0.5', 'glow_out,0', 10), ('timing.csv', 'max,0.5', 'max,0.05', 13), ('text.yaml', 'I slept for {time}.', 'Warning: slept', 12), ('text.yaml', 'for {time}', 'for {tme}', 12), ('text.yaml', 'sleep: Sleep', 'slep: Sleep', 56), ('text.yaml', 'parts:', 'prts:', 44),
+            ('timing.csv', '0.4', '0,4', 3), ('timing.csv', '1.1', '0', 5), ('timing.csv', 'forward,10', 'forward,0', 8), ('timing.csv', 'glow_out,0.5', 'glow_out,0', 10), ('timing.csv', 'max,0.5', 'max,0.05', 13), ('text.yaml', 'I slept for {time}.', 'Warning: slept', 12), ('text.yaml', 'for {time}', 'for {tme}', 12), ('text.yaml', 'sleep: Sleep', 'slep: Sleep', 88), ('text.yaml', 'parts:', 'prts:', 44),
             ('intro.yaml', 'starts: 3.7', 'starts: soon', 15), ('intro.yaml', '    starts: 5.6', '\tstarts: 5.6', 21), ('intro.yaml', 'starts: 5.6', 'starts: 1', 21), ('intro.yaml', 'planet:', 'plant:', 17), ('intro.yaml', 'A catastrophic', 'Alert: A catastrophic', 7), ('intro.yaml', 'starts: 1.2', 'start: 1.2', 13)]:
             got = broken(f, a, z); ok = any(e['file'] == f and e['line'] == line for e in got); check(ok, f'{f} line {line} was not named: {got}'); print('  ', f, z.strip(), '->', '; '.join(f"{e['file']} line {e['line']}: {e['what']}" for e in got))
         # and what the player sees
