@@ -13,6 +13,8 @@
 <div id="room" hidden><canvas id="roomCanvas" aria-hidden="true"></canvas><div id="keys"></div><div id="tip" role="status" hidden></div>
 <div id="veil" hidden><section id="pop" role="dialog" aria-modal="true" aria-labelledby="name" tabindex="-1"><header><h2 id="name"></h2><button type="button" id="close" aria-label="Close">X</button></header><div id="body"></div></section></div>
 <div id="over" role="dialog" aria-modal="true" aria-labelledby="overTitle" hidden><h2 id="overTitle"></h2><p id="overWhy"></p><p id="overTime"></p><button type="button" id="overMenu"></button></div>
+<div id="choices" hidden><button type="button" id="choicesBack" tabindex="-1" aria-hidden="true"></button><div id="sheet"><div id="groups"></div><div id="actions"></div></div><div id="amount" role="dialog" hidden></div></div>
+<div id="bar" hidden><button type="button" id="next" aria-expanded="false"></button><button type="button" id="go"></button></div>
 <button type="button" id="testOpen">Test</button>
 <section id="test" aria-label="Test panel" hidden><header><h2>Test</h2><button type="button" id="testReset">Reset</button><button type="button" id="testClose" aria-label="Close the test panel">X</button></header><div id="testRows"></div></section></div>
 <div id="errors" role="alert" hidden></div>
@@ -23,6 +25,7 @@
 <script src="rules.js"></script>
 <script src="play.js"></script>
 <script src="room.js"></script>
+<script src="bar.js"></script>
 <script src="test-panel.js"></script>
 <script src="main.js"></script>
 </body>

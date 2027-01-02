@@ -31,7 +31,7 @@ canvas{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:
 #version{position:absolute;right:12px;top:8px;margin:0;opacity:0;color:#c98aff;font:400 20px/1 "Jersey 15","Courier New",monospace;letter-spacing:.03em;text-shadow:1px 0 #0a0610,-1px 0 #0a0610,0 1px #0a0610,0 -1px #0a0610}
 
 /* ---------- the main screen ---------- */
-#room{position:fixed;inset:0;overflow:hidden;background:#050409;font:400 var(--fs,24px)/1.15 "Jersey 15","Courier New",monospace;color:#fdf3dc;letter-spacing:.02em;font-variant-ligatures:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#room{--bar:60px;position:fixed;inset:0;overflow:hidden;background:#050409;font:400 var(--fs,24px)/1.15 "Jersey 15","Courier New",monospace;color:#fdf3dc;letter-spacing:.02em;font-variant-ligatures:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* invisible buttons so every part also works by keyboard and screen reader; the pointer uses the drawing itself */
 #keys button{position:absolute;opacity:0;pointer-events:none;border:0;padding:0;margin:0}
 #tip{position:absolute;padding:.12em .5em .2em;background:#13111a;color:#fdf3dc;white-space:nowrap;pointer-events:none;box-shadow:0 calc(-1*var(--art)) #e4b53a,0 var(--art) #a97b1b,calc(-1*var(--art)) 0 #e4b53a,var(--art) 0 #a97b1b}
@@ -58,25 +58,12 @@ canvas{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:
 .stat canvas{position:static}.stat .i{width:calc(8*var(--u));height:calc(8*var(--u))}.stat .n{height:calc(7*var(--u));width:auto}.stat .feel{font-size:1.4em;line-height:1}
 .stat:focus{outline:0}.stat:focus-visible,.stat.on{background:#10222a;box-shadow:inset 0 0 0 var(--art) #3d6c74}
 @media(hover:hover){.stat:hover{background:#10222a;box-shadow:inset 0 0 0 var(--art) #3d6c74}#pop.big #close:hover{background:#7a1f1c;color:#fff}}
-/* choosing an amount and doing something with it */
-#body button.do{min-width:46px;min-height:44px;padding:0 .45em .06em;border:0;border-radius:0;background:#2c2838;color:#f5d36a;font:inherit;line-height:1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.big #body button.do{background:#18303a;color:#9ad6ee}
-#body button.do:disabled{opacity:.35;cursor:default}
-#body button.do:focus-visible{outline:2px solid #fdf3dc;outline-offset:-2px}
-@media(hover:hover){#body button.do:not(:disabled):hover{background:#c99825;color:#140f0a}}
-#body button.do:not(:disabled):active{background:#8a6512;color:#fff}
-.choose{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:.3em}
-.choose .much{flex:1 0 100%;order:-1;text-align:center;font-size:1.3em;color:#9ad6ee}
-#body .choose .go{flex:1 0 100%;background:#c99825;color:#140f0a}
-.choose .step{flex:0 1 auto}#room:not(.wide) #body .choose .step{flex:1 1 0;min-width:0;padding:0 0 .06em}
 .wide .facts{display:flex;justify-content:space-between;gap:1em}
 .run{display:flex;align-items:center;justify-content:space-between;gap:.6em;margin-bottom:.4em}#body .run p{margin:0}
-.wide .choose{flex-wrap:nowrap}.wide .choose .much{flex:1 1 auto;order:0;white-space:nowrap}#room.wide .choose .go{flex:1 1 auto;white-space:nowrap}
 #room.wide #pop:not(.said){width:min(100%,calc(var(--ps)*34))}
 #room.low #body{padding:.3em .7em .45em;min-height:0}#room.low #pop header{padding-top:0;padding-bottom:0}
 /* drones and the Distress Beacon */
-#body button.wide{display:block;width:100%;margin-top:6px}
-.row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1em}.pick{display:flex;flex-wrap:wrap;gap:6px}#body .pick .alone{flex:1 0 100%}#room.wide #body .pick .alone{flex:2 0 auto}#body .pick button{flex:1}#body .pick [aria-pressed=true]{background:#9ad6ee;color:#140f0a}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1em}
 .beacon{margin-top:.4em;padding-top:.5em;border-top:var(--art) solid #2c2838}
 /* the message when the player wakes up */
 #pop.said{cursor:pointer}#pop.said header{display:none}#pop.said #body{position:relative;padding-right:3.2em}
@@ -85,6 +72,35 @@ canvas{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:
 @keyframes nudge{to{transform:translateX(.35em)}}
 @media(prefers-reduced-motion:reduce){#pop.said .next{animation:none}}
 #body .when{color:#9ad6ee}#body .entry{padding-bottom:.3em}
+/* the next action bar: the action that is ready, the arrow that does it, and the pop-up to pick one from */
+#bar,#sheet{position:absolute;right:8px;width:calc(100% - 16px)}
+#room.wide #bar,#room.wide #sheet{width:min(58%,620px)}
+#bar{bottom:8px;height:var(--bar);display:flex;background:#13111a;box-shadow:0 0 0 2px #a97b1b;font-size:22px}
+#bar button,#choices button{border:0;border-radius:0;margin:0;font:inherit;letter-spacing:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#next{flex:1;min-width:0;padding:0 12px;background:none;color:#fdf3dc;text-align:left;line-height:1.1;overflow:hidden}
+#next span{display:block;white-space:nowrap}#next .top{font-size:18px;color:#f5d36a}#next.empty{text-align:center;color:#f5d36a}
+#go{flex:none;width:64px;padding:0;background:#c99825;color:#140f0a;display:grid;place-items:center}
+#go canvas{position:static;width:40px;height:40px}
+#go:not(:disabled){animation:ready 4s infinite}
+#go:disabled{background:#4a4652;cursor:default}#go:disabled canvas{opacity:.55}
+@keyframes ready{0%,20%,100%{background:#c99825;box-shadow:0 0 0 0 rgba(255,233,150,0)}10%{background:#ffe996;box-shadow:0 0 16px 5px rgba(255,233,150,.85)}}
+#choices{position:absolute;left:0;right:0;bottom:calc(var(--bar) + 16px);z-index:2;font-size:22px}
+#choicesBack{position:fixed;inset:0 0 calc(var(--bar) + 8px);background:none}
+#sheet{top:0;bottom:0;display:flex;gap:8px;padding:8px;background:#13111a;box-shadow:0 0 0 2px #e4b53a}
+#groups,#actions{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}#groups{flex:none;width:56px}#actions{flex:1;min-width:0}
+#groups button,#actions button{flex:none;background:#2c2838;color:#f5d36a}
+.group{height:50px;display:grid;place-items:center;padding:0}.group canvas{position:static;width:32px;height:32px}
+#groups .group[aria-pressed=true]{background:#6b5216;box-shadow:inset 0 0 0 2px #f5d36a}
+#choices .action{min-height:48px;padding:6px 10px;text-align:left;line-height:1.1}.action span,.action b{display:block}.action .info{font-size:18px;color:#9ad6ee}
+#choices .action:disabled{background:#1b1923;color:#8a8496;cursor:default}.action:disabled .info{color:#8a8496}.action .need{font-weight:700;color:#ff5a4a}
+#choices .move{height:26px;padding:0;display:grid;place-items:center;touch-action:none}.move:before{content:"";border:8px solid transparent;border-top-width:0;border-bottom:9px solid #f5d36a}.move.down:before{transform:rotate(180deg)}
+#amount{position:absolute;right:16px;bottom:8px;width:min(calc(100% - 32px),300px);padding:10px;background:#13111a;box-shadow:0 0 0 2px #e4b53a,0 0 0 200vmax rgba(5,4,9,.55);text-align:center}
+#amount .title{margin:0 0 6px;line-height:1.1}.columns{display:flex;gap:10px}.column{flex:1;display:flex;flex-direction:column;gap:2px}.column .cap{font-size:18px;color:#9ad6ee}.column .much{font-size:34px;line-height:1;color:#9ad6ee}
+#choices .step{height:44px;background:#2c2838;color:#f5d36a;font-size:30px;line-height:1;touch-action:none}#choices .step:disabled{opacity:.35}
+.foot{display:flex;gap:10px;margin-top:10px}#choices .foot button{flex:1;height:46px;background:#2c2838;color:#f5d36a}#choices .foot .set{background:#c99825;color:#140f0a}
+#bar :focus-visible,#choices :focus-visible{outline:2px solid #fdf3dc;outline-offset:-2px}
+@media(hover:hover){#choices button:not(:disabled,#choicesBack):hover{background:#c99825;color:#140f0a}.group:hover canvas{filter:brightness(0)}.move:hover:before{border-bottom-color:#140f0a}.action:not(:disabled):hover .info{color:#140f0a}}
+@media(prefers-reduced-motion:reduce){#go:not(:disabled){animation:none;background:#f0c648}}
 /* the end of a game */
 #over{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5em;padding:16px;background:rgba(5,4,9,.9);text-align:center}
 #over h2{margin:0;font:inherit;font-size:2.4em;line-height:1;color:#ff5a3a}#over p{margin:0}#over.won h2{color:#f5d36a}
@@ -93,7 +109,7 @@ canvas{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:
 
 /* ---------- the test panel ---------- */
 #testOpen,#test button{min-width:44px;height:44px;border:0;border-radius:0;padding:0 .6em;background:#272431;color:#f5d36a;font:inherit;line-height:1;cursor:pointer;touch-action:manipulation}
-#testOpen{position:absolute;right:8px;bottom:8px;font-size:20px;opacity:.8}
+#testOpen{position:absolute;right:8px;bottom:calc(var(--bar) + 16px);font-size:20px;opacity:.8}
 #testOpen:focus-visible,#test :focus-visible{outline:2px solid #fdf3dc;outline-offset:-2px}
 #test{position:absolute;display:flex;flex-direction:column;left:0;right:0;bottom:0;top:var(--panel-top);background:#13111a;font-size:20px;box-shadow:0 0 0 2px #e4b53a}
 #test header{flex:none;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;background:#1f1c28}

@@ -4,7 +4,7 @@ Designed with the owner from 28 December 2026 to 1 January 2027, and not in the 
 
 ## First: make the game make sense
 
-This comes before any new systems. In the 0.3 playtest the owner had no idea what they were doing, and reached neither a win nor a loss. They want to go "from ground zero in the next patch trying to make sense of it".
+This comes before any new systems. In the 0.3 playtest the owner had no idea what they were doing, and reached neither a win nor a loss. They want to go "from ground zero in the next patch trying to make sense of it". 0.4 put every action in one list, with what each one needs. The rest of this is still open.
 
 - **Missing:** where the player first gets lost, and how the game should show what to do.
 - **Claude's suggestion:** the Pod AI always shows the current goal in one short line on the main screen, such as "Find 10 scrap to patch the solar panel. You have 3." Tapping it opens the right screen.

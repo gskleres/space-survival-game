@@ -27,7 +27,8 @@ const ICON = {
   heart: '.##..##. ######## ######## ######## .######. ..####.. ...##... ........', air: '.###.... #...#... #...#... #...#... #...###. .###...# .....##. ....####',
   food: '...####. ..###### ..###### ..###### ..#####. ..##.... ###..... .##.....', drop: '...##... ...##... ..####.. ..####.. .######. .######. .######. ..####..',
   bolt: '....##.. ...##... ..##.... .######. ....##.. ...##... ..##.... ..#.....', sleep: '#####... ...#.... ..#..... .#...### #####..# ......#. .....### ........',
-  fuel: '.###..#. .#.#..## ######.# #....#.# #.##.#.# #.##.#.# #....#.# ######..', hull: '######## ##....## ##....## ##....## .##..##. .##..##. ..####.. ...##...' };
+  fuel: '.###..#. .#.#..## ######.# #....#.# #.##.#.# #.##.#.# #....#.# ######..', hull: '######## ##....## ##....## ##....## .##..##. .##..##. ..####.. ...##...',
+  drone: '........ ###..### .#....#. .######. ..####.. ..#..#.. .#....#. ........', wrench: '..#..#.. ..#..#.. ..####.. ...##... ...##... ...##... ...##... ...##...', beacon: '#......# #.#..#.# #.#..#.# #..##..# ...##... ...##... ..####.. .######.', go: '........ ....#... ....##.. .######. .####### .######. ....##.. ....#...' };
 const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abfgcd' };
 
 /* ---------- set-up ---------- */
@@ -239,56 +240,43 @@ stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel
 cv.addEventListener('click', e => { if (wasHold) { wasHold = false; return; } const a = at(e); hideTip(); if (a.part) open(a.part, null); });
 /* ---------- pop-ups ---------- */
 const make = (tag, cls, words) => { const e = document.createElement(tag); if (cls) e.className = cls; if (words !== undefined) e.textContent = words; if (tag === 'button') e.type = 'button'; return e; };
-let part = null, amounts = {}, busy = false, saying = '', lookFor = 'water'; // the pop-up that is open, the amounts chosen in it, what the Pod AI is saying, and what drones look for
+const freeze = on => { $('keys').inert = $('bar').inert = on; }; // while a pop-up or the end of the game is showing
+let part = null, busy = false, saying = ''; // the pop-up that is open, and what the Pod AI is saying
 function open(p, by) {
   if (busy) return; const s = now();
   if (p === 'pod' && !s.awake) { Play.wake(); shutPod = false; saying = say.wake.message; p = 'wake'; }
-  from = by || document.querySelector('#keys [data-part=' + (p === 'wake' ? 'pod' : p) + ']'); hover = null; hideTip(); part = p; amounts = {}; $('name').textContent = p === 'wake' ? say.wake.speaker : NAMES[p];
+  from = by || document.querySelector('#keys [data-part=' + (p === 'wake' ? 'pod' : p) + ']'); hover = null; hideTip(); part = p; $('name').textContent = p === 'wake' ? say.wake.speaker : NAMES[p];
   $('pop').classList.toggle('big', p === 'life'); $('pop').classList.toggle('said', p === 'wake');
-  $('veil').hidden = false; $('keys').inert = true; $('pop').scrollTop = 0; fillPop(); place(); (by && p !== 'wake' ? $('close') : $('pop')).focus({ preventScroll: true });
+  $('veil').hidden = false; freeze(true); $('pop').scrollTop = 0; fillPop(); place(); (by && p !== 'wake' ? $('close') : $('pop')).focus({ preventScroll: true });
   }
 function fillPop() {
   const b = $('body'), top = $('pop').scrollTop, had = b.contains(document.activeElement) ? document.activeElement.dataset.k : null; b.textContent = ''; FILL[part](b, now()); $('pop').scrollTop = top; if (part === 'log') { Play.unread = false; $('pop').scrollTop = 1e6; }
   if (had) { const q = [...b.querySelectorAll('button:not(:disabled)')]; (q.find(e => e.dataset.k === had) || $('close')).focus({ preventScroll: true }); }
 }
 const line = (b, words) => b.append(make('p', '', words));
-const button = (words, k, f) => { const q = make('button', 'do', words); q.dataset.k = k; q.onclick = f; return q; };
-// Lets the player choose an amount with step buttons, then do something with it.
-function chooser(b, { id, first, most, steps, unit, show, note, go, act }) {
-  const box = make('div', 'choose'), value = make('output', 'much'), says = note && make('p', 'note'), at = () => amounts[id] = clamp(amounts[id] ?? first, 1, most), keys = [];
-  const draw = () => { value.textContent = show(at()); if (says) says.textContent = note(at()); for (const [q, n] of keys) q.disabled = n < 0 ? at() <= 1 : at() >= most; };
-  const add = n => { const q = button((n < 0 ? '-' : '+') + unit(Math.abs(n)), id + n, () => { amounts[id] = at() + n; draw(); if (q.disabled) $('pop').focus({ preventScroll: true }); }); q.classList.add('step'); keys.push([q, n]); box.append(q); };
-  steps.slice().reverse().forEach(n => add(-n)); box.append(value); steps.forEach(add); const q = button(go, id, () => act(at())); q.classList.add('go'); box.append(q); if (says) b.append(says); b.append(box); draw();
-}
-const TIME = { most: 2400, steps: [1, 10, 60], unit: n => n < 60 ? n + 'm' : n / 60 + 'h', show: n => (n / 60 | 0) + 'h ' + String(n % 60).padStart(2, '0') + 'm' };
-const WATER = { first: 5, steps: [1, 10], unit: n => n / 10 + 'L', show: n => Play.liters(n) + 'L' };
 const ended = () => now().dead || now().won;
 const listen = () => { if (!Play.says.length) return false; saying = Play.says.shift(); open('wake'); return true; }; // shows what the Pod AI says next
-function did() { if (ended()) { shut(); gameOver(); } else listen(); } // after something quick, the pop-up stays open and shows the new numbers
+function quick(f) { if (busy) return; f(); if (ended()) gameOver(); else listen(); } // an action that only takes a moment
 const FILL = {
   wake(b) {
     b.append(make('p', '', '')); b.lastChild.append(make('i', '', say.wake.speaker), ' ' + saying);
-    const q = button('', 'next', () => {}); q.className = 'next'; q.setAttribute('aria-label', 'Continue'); const c = canvas(7, 9), x = c.getContext('2d'); x.fillStyle = '#f5d36a'; for (let i = 0; i < 5; i++) x.fillRect(i, i, 2, 9 - i * 2); q.append(c); b.append(q);
+    const q = make('button', 'next'); q.setAttribute('aria-label', 'Continue'); const c = canvas(7, 9), x = c.getContext('2d'); x.fillStyle = '#f5d36a'; for (let i = 0; i < 5; i++) x.fillRect(i, i, 2, 9 - i * 2); q.append(c); b.append(q);
   },
   life: lifeOverlay,
   food: b => line(b, say.screen.nothing_yet), aid: b => line(b, say.screen.nothing_yet),
   water(b, s) {
-    line(b, Play.fill(say.screen.in_tank, { amount: s.water.toFixed(1) })); if (!s.awake) return; const most = Rules.mostDrink(s);
-    if (most) chooser(b, { ...WATER, id: 'drink', most, go: say.screen.drink, act: n => { Play.drink(n); did(); } }); else line(b, say.screen.no_water);
+    line(b, Play.fill(say.screen.in_tank, { amount: s.water.toFixed(1) })); if (!Rules.mostDrink(s)) line(b, say.screen.no_water);
   },
   ship(b, s) {
     const f = make('div', 'facts'); b.append(f); line(f, `${say.screen.time} ${Rules.clockText(data, s.time)}`); line(f, `${stats.power.name} ${(Math.floor(s.power * 10) / 10).toFixed(1)} kWh`);
     line(f, Rules.daylight(data, s.time) ? Play.fill(say.screen.solar_day, { amount: Rules.solar(data, s) }) : say.screen.solar_night);
-    const run = make('div', 'run'), W = say.screen, cost = Rules.repairCost(data, s); b.append(run); line(run, W[['panel_damaged', 'panel_patched', 'panel_repaired'][s.panel]]); line(run, Play.fill(W.scrap, { amount: s.scrap }));
-    if (s.awake && s.panel < 2) { const q = button(Play.fill(s.panel ? W.repair : W.patch, { amount: cost }), 'repair', () => { Play.repair(); did(); }); q.disabled = s.scrap < cost; run.append(q); }
-    if (s.awake) chooser(b, { ...TIME, id: 'rest', first: data.rules.rest_minutes, go: say.screen.rest, act: n => skip(n, false) });
+    const run = make('div', 'run'), W = say.screen; b.append(run); line(run, W[['panel_damaged', 'panel_patched', 'panel_repaired'][s.panel]]); line(run, Play.fill(W.scrap, { amount: s.scrap }));
   },
-  pod(b) { chooser(b, { ...TIME, id: 'sleep', first: data.rules.sleep_minutes, go: say.screen.sleep, act: n => skip(n, true) }); },
+  pod: b => line(b, Play.fill(say.screen.pod_info, { asleep: data.rules.oxygen_asleep, awake: data.rules.oxygen_awake })),
   monitor(b, s) {
     const W = say.screen, f = make('div', 'facts row'), power = data.rules.drone_power; b.append(f); line(f, Play.fill(W.drones_ready, { ready: Rules.ready(s), all: s.drones })); line(f, Play.fill(W.scrap, { amount: s.scrap })); line(f, Play.fill(W.flight_cost, { power }));
     if (Play.found) line(b, Play.found);
-    if (s.awake) fly(b, s);
-    for (const q of s.flights) line(b, Play.fill(W['back_' + q.what], { time: Rules.span(Math.max(0, q.back - s.time)) })); // under the buttons, so those stay in place
+    for (const q of s.flights) line(b, Play.fill(W['back_' + q.what], { time: Rules.span(Math.max(0, q.back - s.time)) }));
   },
   log(b, s) {
     if (!Play.log.length) line(b, say.screen.log_empty);
@@ -296,31 +284,21 @@ const FILL = {
     beacon(b, s);
   }
 };
-function fly(b, s) { // sending out a drone, alone or piloted
-  const W = say.screen, power = data.rules.drone_power;
-  if (!Rules.ready(s)) return line(b, W.no_drone); if (!Rules.canFly(data, s)) return line(b, Play.fill(W.low_power, { power }));
-  const pick = make('div', 'pick'); for (const k of ['water', 'scrap']) { const q = button(W['look_' + k], 'look_' + k, () => { lookFor = k; fillPop(); }); q.setAttribute('aria-pressed', lookFor === k); pick.append(q); } b.append(pick);
-  const alone = button(Play.fill(W.launch, { time: Rules.span(data.rules.drone_hours * 60) }), 'launch', () => { Play.launch(lookFor); did(); }); alone.classList.add('alone'); pick.append(alone);
-  const most = data.rules.pilot_hours * 60; chooser(b, { ...TIME, id: 'pilot', first: most, most, go: W.pilot, act: n => skip(n, false, () => Play.pilot(lookFor, n)) });
-}
 function beacon(b, s) { // the Distress Beacon, under the messages
   const W = say.screen, B = Rules.beacon(data), box = make('section', 'beacon'), run = make('div', 'run'), left = t => Rules.span(Math.max(0, t - s.time)); b.append(box); box.append(run);
-  line(run, Play.fill(W.beacon, { amount: +(Math.floor((s.beacon + 1e-6) * 10) / 10).toFixed(1), most: B.holds }));
+  line(run, Play.fill(W.beacon, { amount: +(Math.floor((s.beacon + 1e-6) * 10) / 10).toFixed(1), most: B.holds })); if (s.charging) line(run, W.charging);
   const words = { sent: ['reply_in', s.due, B.signal], reply: ['return_in', s.due, B.back], returned: ['confirm_in', s.fleet], confirmed: ['fleet_in', s.fleet] }[s.signal]; if (words) line(box, Play.fill(W[words[0]], { time: left(words[1]), power: words[2] }));
-  if (!s.awake) return; run.append(button(s.charging ? W.stop_charging : W.charge, 'charge', () => { Play.charge(); did(); }));
-  const go = (k, power, can, f) => { const q = button(Play.fill(W[k], { power }), k, () => { f(); did(); }); q.disabled = !can; q.classList.add('wide'); box.append(q); };
-  if (s.signal === 'none') go('send_signal', B.signal, Rules.canSend(data, s), Play.send); if (s.signal === 'returned') go('send_confirmation', B.back, Rules.canConfirm(data, s), Play.confirm);
 }
 const wait = s => new Promise(r => setTimeout(r, s * 1000));
 async function skip(minutes, asleep, flight) { // sleeping, resting and piloting a drone: the screen goes dark while the time passes, unless it's only a few minutes
-  if (busy) return; busy = true; shut(); const c = $('curtain'), dark = asleep || minutes >= 10; if (asleep) shutPod = true;
+  if (busy) return; busy = true; freeze(true); const c = $('curtain'), dark = asleep || minutes >= 10; if (asleep) shutPod = true;
   if (dark) { c.style.transitionDuration = '.5s'; if (asleep) await wait(.5); c.classList.add('down'); await wait(.7); }
-  flight ? flight() : Play[asleep ? 'sleep' : 'rest'](minutes); if (!now().dead) shutPod = false; if (dark) c.classList.remove('down'); busy = false;
+  flight ? flight() : Play[asleep ? 'sleep' : 'rest'](minutes); if (!now().dead) shutPod = false; if (dark) c.classList.remove('down'); busy = false; freeze(false);
   if (ended()) gameOver(); else if (!listen() && flight) open('monitor'); // back to the drones, to see what it found
 }
 function gameOver() {
   const s = now(), o = say.game_over; $('over').classList.toggle('won', s.won); $('overTitle').textContent = s.won ? o.won_title : o.title; $('overWhy').textContent = s.won ? o.won : o[s.dead]; $('overTime').textContent = Play.fill(o.survived, { time: Rules.span(s.time - s.woke) });
-  $('overMenu').textContent = o.menu; $('over').hidden = false; $('keys').inert = true; $('overMenu').focus({ preventScroll: true });
+  $('overMenu').textContent = o.menu; $('over').hidden = false; freeze(true); $('overMenu').focus({ preventScroll: true });
 }
 // Life support up close: the same screen, large. Oxygen and its recycler, and how thirsty the player feels.
 let tipTimer = 0; const lit = q => { for (const x of document.querySelectorAll('.stat.on')) x.classList.remove('on'); if (q) q.classList.add('on'); };
@@ -338,11 +316,6 @@ function lifeOverlay(b, s) {
   const v = String(shown('oxygen')), n = canvas(v.length * 6 - 1, 7), x = n.getContext('2d'); x.fillStyle = NUM; [...v].forEach((ch, k) => BOLD[ch].forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') x.fillRect(k * 6 + i, j, 1, 1); })); n.className = 'n'; n.dataset.says = v;
   const air = make('section'), body = make('section'), run = make('div', 'run'), W = say.screen; b.append(air, body);
   air.append(tile(stats.oxygen.name, 'air', n), run); run.append(make('p', '', `${Play.fill(W.recycler, { percent: s.recycler })} ${s.recyclerOn ? s.powerOut ? W.no_power : W.on : W.off}`));
-  if (s.awake) {
-    run.append(button(s.recyclerOn ? W.turn_off : W.turn_on, 'flip', () => { Play.flip(); did(); })); const most = Rules.mostAdd(data, s);
-    if (most >= 1) chooser(air, { ...WATER, first: 1, id: 'add', most, note: n => Play.fill(W.makes_oxygen, { oxygen: n * data.rules.water_to_oxygen }), go: W.add_water, act: n => { Play.addWater(n); did(); } });
-    else line(air, Rules.mostDrink(s) ? W.oxygen_full : W.no_water);
-  }
   body.append(tile(stats.thirst.name, 'drop', make('span', 'feel', thirst())));
 }
 function place() { // pop-ups open under the monitor, and the dimming leaves it alone
@@ -353,20 +326,21 @@ function place() { // pop-ups open under the monitor, and the dimming leaves it 
   const v = $('veil').style, y0 = (monBox[1] + dy - 3) * S, y1 = (monBox[3] + dy + 4) * S, x0 = (monBox[0] + dx - 4) * S, x1 = (monBox[2] + dx + 5) * S; v.paddingTop = y1 + 8 + 'px';
   v.background = 'none'; const D = 'rgba(5,4,9,.66)', r = (x, y, w, h) => `linear-gradient(${D},${D}) ${x}px ${y}px/${Math.max(0, w)}px ${Math.max(0, h)}px no-repeat`; v.background = [r(0, 0, innerWidth, y0), r(0, y1, innerWidth, innerHeight - y1), r(0, y0, x0, y1 - y0), r(x1, y0, innerWidth - x1, y1 - y0)].join(',');
 }
-function shut() { clearTimeout(tipTimer); hideTip(); $('veil').hidden = true; $('keys').inert = false; if (from) from.focus(); if (part === 'wake' && !busy && !ended()) listen(); }
+function shut() { clearTimeout(tipTimer); hideTip(); $('veil').hidden = true; freeze(false); if (from) from.focus(); if (part === 'wake' && !busy && !ended()) listen(); }
 $('close').addEventListener('click', shut); $('pop').addEventListener('click', e => { if (part === 'wake' && e.target.isConnected) shut(); }); // a tap anywhere on the message continues, but not the tap on the button that brought it up
 $('veil').addEventListener('click', e => { if (e.target === $('veil') && part !== 'wake') shut(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('veil').hidden) shut(); else hideTip(); } if (e.key === 'Tab' && !$('veil').hidden) { e.preventDefault(); const q = [...(part === 'wake' ? [] : [$('close')]), ...$('body').querySelectorAll('button:not(:disabled)')], k = q.indexOf(document.activeElement); q[(k + (e.shiftKey ? q.length - 1 : 1) + (k < 0 && e.shiftKey ? 1 : 0)) % q.length].focus(); } });
 
-addEventListener('resize', () => { if (!opened || $('room').hidden) return; size(); if (!$('veil').hidden) place(); if (held !== null) render(held, 0); });
+addEventListener('resize', () => { if (!opened || $('room').hidden) return; size(); Bar.resize(); if (!$('veil').hidden) place(); if (held !== null) render(held, 0); });
 const names = 'room_L_off room_L_on room_L_map room_L_shut room_L_pod_off room_L_pod_on room_P_off room_P_on room_P_map room_P_shut room_P_pod_off room_P_pod_on wreck_small sky far1 far2 ground'.split(' ');
 let opened = false;
 window.room = {
-  async load(d) { data = d; stats = d.stats; say = d.text; NAMES = say.parts; await Promise.all([GameData.art(names, A), GameData.font()]); },
+  async load(d) { data = d; stats = d.stats; say = d.text; NAMES = say.parts; Bar.setUp(d); await Promise.all([GameData.art(names, A), GameData.font()]); },
   open() { // shows the room for a new game, with the player still asleep
-    shutPod = true; busy = false; hover = focus = null; $('over').hidden = true; $('veil').hidden = true; $('keys').inert = false; size(); pickGlows(); t0 = performance.now(); if (!opened) { opened = true; requestAnimationFrame(tick); }
+    shutPod = true; busy = false; hover = focus = null; $('over').hidden = true; $('veil').hidden = true; freeze(false); size(); Bar.reset(); pickGlows(); t0 = performance.now(); if (!opened) { opened = true; requestAnimationFrame(tick); }
   },
-  refresh() { labels(); if (!$('veil').hidden && part !== 'wake') fillPop(); }, // call after changing a number; the displays read it by themselves
+  refresh() { labels(); Bar.refresh(); if (!$('veil').hidden && part !== 'wake') fillPop(); }, // call after changing a number; the displays read it by themselves
+  quick, skip, icon: (n, col) => iconCanvas(n, col), // for the next action bar
   // for the checks in tests/
   where: p => { const m = shutPod ? shutIds : ids, all = []; for (let i = 0; i < m.length; i++) if (PART[m[i]] === p) { const x = i % R.w + dx, y = (i / R.w | 0) + dy; if (x > 1 && y > 1 && x < W - 2 && y < H - 2) all.push([x, y]); } const q = all[all.length >> 1]; return [(q[0] + .5) * S, (q[1] + .5) * S]; }, // a point on a part
   glows: () => starts, glowOf,

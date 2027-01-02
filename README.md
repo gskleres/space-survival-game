@@ -2,7 +2,7 @@
 
 A turn-based, pixel art, roguelike survival game set in an escape pod on a hostile planet. Working title: Voidflight.
 
-The current version is 0.3. `docs/patches.md` lists what is in it.
+The current version is 0.4. `docs/patches.md` lists what is in it.
 
 | Folder | What it holds |
 |---|---|
@@ -35,7 +35,7 @@ Everything is in `game/data/`:
 - `stats.csv`: the name and maximum of each number the game keeps track of
 - `timing.csv`: how long the parts of the intro and menu take, and how fast a tap fast forwards, and how the glow on phones pulses
 - `intro.yaml`: the intro's text, and when each text starts
-- `text.yaml`: the text on the main screen, in the log, what the Pod AI says, and the Game Over and Rescued screens
+- `text.yaml`: the text on the main screen and the next action bar, in the log, what the Pod AI says, and the Game Over and Rescued screens
 
 CSV files open in any spreadsheet program; save them as CSV with commas. YAML files open in any text editor. Keep the ids in the first column of the CSV files as they are, because the code looks them up.
 
