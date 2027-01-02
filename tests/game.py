@@ -125,6 +125,12 @@ with sync_playwright() as p:
             tap('#next'); reveal('#groups', '[data-group=rest]'); a = rect(g, '#groups .down'); g.mouse.move((a[0] + a[2]) / 2, (a[1] + a[3]) / 2); top = lambda: shown().index(1); g.mouse.down(); got = [top()]; g.wait_for_timeout(500); got.append(top()); g.wait_for_timeout(500); got.append(top()); g.mouse.up(); g.wait_for_timeout(900); got.append(top())
             check(got == [1, 1, 2, 2], f'{w}: holding the arrow went {got}'); tap('#next')
 
+        # what the player sets is not in the list
+        names = []
+        for group, ids in [('rest', ['sleep', 'rest']), ('water', ['drink', 'make_oxygen', 'recycler']), ('drones', ['send_water', 'pilot_water', 'pilot_scrap'])]:
+            for q in ids: find(group, q); names.append(g.inner_text(f'[data-action={q}] .what'))
+        tap('#next'); check(names == ['Sleep', 'Rest', 'Drink Water', 'Make Oxygen', 'Turn Recycler Off (1 min)', 'Send Drone for Water (1 min)', 'Pilot Drone for Water', 'Pilot Drone for Scrap'], f'{w}: the list says {names}')
+
         # what can't be done yet says what it needs in bold red
         find('repairs', 'panel'); need = '[data-action=panel] .need'; check(g.is_disabled('[data-action=panel]') and g.inner_text(need) == 'Needs 10 scrap', f'{w}: the repair needs nothing')
         check(g.evaluate('s=>{const c=getComputedStyle(document.querySelector(s));return [c.color,c.fontWeight]}', need) == ['rgb(255, 90, 74)', '700'], f'{w}: what is needed is not red and bold')
@@ -132,7 +138,7 @@ with sync_playwright() as p:
 
         # every action
         check(do('water', 'recycler') == 'Turn Recycler Off (1 min)' and not g.evaluate('Play.state.recyclerOn'), f'{w}: the recycler did not turn off'); idle('after an action'); do('water', 'recycler')
-        check(do('water', 'make_oxygen', 'tenths+') == 'Make 100 L Oxygen from 0.2 L Water (1 min)', f'{w}: two steps of water should make 100 L'); check(do('water', 'drink') == 'Drink 0.5 L (1 min)', f'{w}: drinking')
+        check(do('water', 'make_oxygen', 'tenths+') == 'Make 100 L Oxygen from 0.2 L Water (1 min)', f'{w}: two steps of water should make 100 L'); check(do('water', 'drink') == 'Drink 0.5 L Water (1 min)', f'{w}: drinking')
         check(label('water') == 'Water: 23.3' and label('life') == 'Life Support: Oxygen 799' and '01:12:02' in label('ship'), f'{w}: after four actions: {label("life")}, {label("water")}, {label("ship")}')
         queue('rest', 'sleep'); check(bar()[1] == 'Sleep (7 hours)' and '01:12:02' in label('ship'), f'{w}: picking an action moved the clock: {bar()}'); g.screenshot(path=f'queued_{w}.png')
         find('rest', 'rest'); tap('[data-action=rest]'); g.screenshot(path=f'amount_{w}.png'); tap('#amount .back'); check(g.is_visible('#choices') and bar()[1] == 'Sleep (7 hours)', f'{w}: Cancel changed the action'); tap('#next')
@@ -223,7 +229,7 @@ with sync_playwright() as p:
         for f, a, z, line in [
             ('stats.csv', 'Oxygen,999', 'Oxygen,lots', 2), ('stats.csv', 'power,', 'pwoer,', 5), ('stats.csv', 'id,name', 'id;name', 1), ('stats.csv', 'Water,99.9', 'Water,', 4), ('stats.csv', 'Thirst,4319', '"Thirst,4319', 3), ('stats.csv', 'power,Power', 'water,Power', 5),
             ('difficulty.csv', 'Easy,800', 'Easy,8000', 2), ('difficulty.csv', 'hard,', 'harsh,', 4), ('thirst.csv', 'Thirsty,720', 'Thirsty,300', 4), ('thirst.csv', 'Hydrated,0', 'Hydrated,5', 2), ('rules.csv', 'oxygen_awake,2', 'oxygen_awake,0', 5), ('rules.csv', 'start_hour,11', 'start_hour,40', 3), ('rules.csv', 'action_minutes,1', 'action_minutes,1.5', 14),
-            ('timing.csv', '0.4', '0,4', 3), ('timing.csv', '1.1', '0', 5), ('timing.csv', 'forward,10', 'forward,0', 8), ('timing.csv', 'glow_out,0.5', 'glow_out,0', 10), ('timing.csv', 'max,0.5', 'max,0.05', 13), ('text.yaml', 'I slept for {time}.', 'Warning: slept', 12), ('text.yaml', 'for {time}', 'for {tme}', 12), ('text.yaml', 'sleep: Sleep', 'slep: Sleep', 88), ('text.yaml', 'parts:', 'prts:', 44),
+            ('timing.csv', '0.4', '0,4', 3), ('timing.csv', '1.1', '0', 5), ('timing.csv', 'forward,10', 'forward,0', 8), ('timing.csv', 'glow_out,0.5', 'glow_out,0', 10), ('timing.csv', 'max,0.5', 'max,0.05', 13), ('text.yaml', 'I slept for {time}.', 'Warning: slept', 12), ('text.yaml', 'for {time}', 'for {tme}', 12), ('text.yaml', 'sleep: Sleep', 'slep: Sleep', 89), ('text.yaml', 'parts:', 'prts:', 44),
             ('intro.yaml', 'starts: 3.7', 'starts: soon', 15), ('intro.yaml', '    starts: 5.6', '\tstarts: 5.6', 21), ('intro.yaml', 'starts: 5.6', 'starts: 1', 21), ('intro.yaml', 'planet:', 'plant:', 17), ('intro.yaml', 'A catastrophic', 'Alert: A catastrophic', 7), ('intro.yaml', 'starts: 1.2', 'start: 1.2', 13)]:
             got = broken(f, a, z); ok = any(e['file'] == f and e['line'] == line for e in got); check(ok, f'{f} line {line} was not named: {got}'); print('  ', f, z.strip(), '->', '; '.join(f"{e['file']} line {e['line']}: {e['what']}" for e in got))
         # and what the player sees

@@ -72,7 +72,7 @@ The numbers are in `game/data/rules.csv`, `difficulty.csv`, `thirst.csv` and `st
 - It is the only way to act. The displays only give information.
 - **Arrow:** in the bottom right corner. It does the action that is ready. It glows briefly every 4 seconds, and is gray and disabled when no action is ready.
 - **Bar:** a long button attached to the left of the arrow. It says "NEXT ACTION:" with the action below it, or "TAP TO SELECT NEXT ACTION" at the start and after each action.
-- **List:** tapping the bar opens a pop-up above it, with the groups as icons on the left. Tapping an icon shows its actions on the right, written like "Pilot Drone (6 hours)". Tapping an action makes it the next action.
+- **List:** tapping the bar opens a pop-up above it, with the groups as icons on the left. Tapping an icon shows its actions on the right, with the time each takes, like "Patch Solar Panel (1 min)". Anything with a time or an amount to set shows only its name, like "Drink Water", and its time or amount shows in the bar once it is set. Tapping an action makes it the next action.
 - **Groups:** rest; water and air; drones; repairs; beacon. Suggested by Claude, and approved with the plan.
 - **Long lists:** a thin arrow button below moves the list by one, and one above moves it back. Holding it repeats every 0.75 seconds. Each arrow only shows while something is hidden on its side.
 - **Time:** a smaller pop-up shows hours and minutes, each with + and -.

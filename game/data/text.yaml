@@ -81,14 +81,17 @@ screen:
   fleet_in: "Rescue fleet arrives in {time}"
 
 # The next action bar at the bottom. Temporary text, until the owner writes it, except NEXT ACTION and TAP TO SELECT NEXT ACTION.
-# The game adds the time an action takes after its name, like (6 hours).
+# The game adds the time an action takes after its name, like (6 hours). In the list, actions with an amount or a time to set show only their name.
+# The names ending in _amount are for the bar, once the amount is set.
 bar:
   next: "NEXT ACTION:"
   empty: TAP TO SELECT NEXT ACTION
   sleep: Sleep
   rest: Rest
-  drink: Drink {amount} L
-  make_oxygen: Make {oxygen} L Oxygen from {amount} L Water
+  drink: Drink Water
+  drink_amount: Drink {amount} L Water
+  make_oxygen: Make Oxygen
+  make_oxygen_amount: Make {oxygen} L Oxygen from {amount} L Water
   recycler_on: Turn Recycler On
   recycler_off: Turn Recycler Off
   send_water: Send Drone for Water

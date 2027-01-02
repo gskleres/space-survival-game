@@ -2,11 +2,11 @@
 
 ## 0.4 (2 January 2027)
 
-Waiting for the owner's playtest.
+Waiting for the owner's second playtest. The first was a red light, and the shorter names in the list came after it.
 
 - The next action bar at the bottom of the main screen: the action that is ready, and an arrow that does it.
 - Tapping the bar opens a list of every action, in five groups with icons. Long lists move one item at a time with arrows.
-- Sleeping, resting, piloting, drinking and making oxygen open a smaller pop-up with + and - to set how long or how much.
+- Sleeping, resting, piloting, drinking and making oxygen open a smaller pop-up with + and - to set how long or how much. In the list they show only their name.
 - Actions that can't be done yet are grayed out, with what they need in bold red.
 - The displays only give information now. All their action buttons moved to the bar.
 - The Test button moved up, above the bar.

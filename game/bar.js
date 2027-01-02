@@ -9,7 +9,7 @@ const LIST_REPEAT = 750, AMOUNT_WAIT = 400, AMOUNT_REPEAT = 90; // milliseconds 
 let data, W, N, next = null, group = null, pages = [], amounts = {}, setting = null; // next: the action that is ready to go
 
 /* ---------- the actions ---------- */
-// Each one: name(), need() says what is missing or '' if it can be done, run(), and for some info(), or an amount the player sets.
+// Each one: name(), full() if its name says the amount once that is picked, need() says what is missing or '' if it can be done, run(), and for some info(), or an amount the player sets.
 // amount: where it starts, the most it can be, and its two columns (each with its caption, its size and how its number reads).
 const span = m => Rules.span(m).replace(/ minutes?$/, ' min');
 const TIME = [{ cap: 'hours', size: 60, read: n => Math.floor(n / 60) }, { cap: 'minutes', size: 1, read: n => String(n % 60).padStart(2, '0') }];
@@ -23,8 +23,8 @@ const pilot = what => long('pilot_' + what, () => r().pilot_hours * 60, () => r(
 const GROUPS = {
   rest: { icon: 'sleep', actions: [long('sleep', () => r().sleep_minutes, () => 2400, () => '', n => room.skip(n, true)), long('rest', () => r().rest_minutes, () => 2400, () => '', n => room.skip(n, false))] },
   water: { icon: 'drop', actions: [
-    { id: 'drink', name: n => fill(W.drink, { amount: Play.liters(n) }), need: () => Rules.mostDrink(s()) ? '' : N.water, amount: { first: () => 5, most: () => Rules.mostDrink(s()), columns: WATER }, run: n => room.quick(() => Play.drink(n)) },
-    { id: 'make_oxygen', name: n => fill(W.make_oxygen, { oxygen: n * r().water_to_oxygen, amount: Play.liters(n) }), need: () => !Rules.mostDrink(s()) ? N.water : Rules.mostAdd(data, s()) < 1 ? N.oxygen_full : '', amount: { first: () => 1, most: () => Rules.mostAdd(data, s()), columns: WATER }, run: n => room.quick(() => Play.addWater(n)) },
+    { id: 'drink', name: () => W.drink, full: n => fill(W.drink_amount, { amount: Play.liters(n) }), need: () => Rules.mostDrink(s()) ? '' : N.water, amount: { first: () => 5, most: () => Rules.mostDrink(s()), columns: WATER }, run: n => room.quick(() => Play.drink(n)) },
+    { id: 'make_oxygen', name: () => W.make_oxygen, full: n => fill(W.make_oxygen_amount, { oxygen: n * r().water_to_oxygen, amount: Play.liters(n) }), need: () => !Rules.mostDrink(s()) ? N.water : Rules.mostAdd(data, s()) < 1 ? N.oxygen_full : '', amount: { first: () => 1, most: () => Rules.mostAdd(data, s()), columns: WATER }, run: n => room.quick(() => Play.addWater(n)) },
     { id: 'recycler', name: () => s().recyclerOn ? W.recycler_off : W.recycler_on, need: () => '', run: quick(() => Play.flip()) }] },
   drones: { icon: 'drone', actions: [send('water'), send('scrap'), pilot('water'), pilot('scrap')] },
   repairs: { icon: 'wrench', actions: [{ id: 'panel', name: () => s().panel ? W.repair_panel : W.patch_panel, need: () => s().panel > 1 ? N.repaired : s().scrap < Rules.repairCost(data, s()) ? fill(N.scrap, { amount: Rules.repairCost(data, s()) }) : '', run: quick(() => Play.repair()) }] },
@@ -34,7 +34,9 @@ const GROUPS = {
     { id: 'send_confirmation', name: () => W.send_confirmation, need: () => s().signal === 'confirmed' ? N.confirmed : s().signal !== 'returned' ? N.return_signal : charge(Rules.canConfirm(data, s()), Rules.beacon(data).back), run: quick(() => Play.confirm()) }] }
 };
 const amountOf = a => a.amount ? clamp(amounts[a.id] ?? a.amount.first(), 1, Math.max(1, a.amount.most())) : 0;
-const label = a => { const n = amountOf(a); return `${a.name(n)} (${span(a.minutes ? a.minutes(n) : r().action_minutes)})`; };
+const named = (a, n) => a.full ? a.full(n) : a.name();
+const listed = a => a.amount ? a.name() : label(a); // in the list, what the player sets is left out
+const label = a => { const n = amountOf(a); return `${named(a, n)} (${span(a.minutes ? a.minutes(n) : r().action_minutes)})`; };
 
 /* ---------- a button that repeats while it is held ---------- */
 function repeats(q, step, wait, every) {
@@ -67,7 +69,7 @@ function actions() {
   for (const q of $('groups').querySelectorAll('.group')) q.setAttribute('aria-pressed', q.dataset.group === group);
   if (!group) { $('actions').textContent = ''; return; }
   const rows = GROUPS[group].actions.map(a => {
-    const q = make('button', 'action'), need = a.need(); q.dataset.action = a.id; q.append(make('span', 'what', label(a))); q.disabled = !!need;
+    const q = make('button', 'action'), need = a.need(); q.dataset.action = a.id; q.append(make('span', 'what', listed(a))); q.disabled = !!need;
     if (a.info) q.append(make('span', 'info', a.info())); if (need) q.append(make('b', 'need', need)); q.onclick = () => a.amount ? choose(a) : pick(a, 0); return q;
   });
   pages[1] = paged($('actions'), rows, pages[1] ? pages[1].first : 0); pages[1].fit();
@@ -78,7 +80,7 @@ function pick(a, n) { if (a.amount) amounts[a.id] = n; next = a; hide(); draw();
 /* ---------- the smaller pop-up that sets how long, or how much ---------- */
 function choose(a) {
   const box = $('amount'), most = a.amount.most(); let n = amountOf(a); setting = a; box.textContent = ''; const keys = [], title = make('p', 'title'), columns = make('div', 'columns');
-  const redraw = () => { title.textContent = a.name(n); for (const [q, by] of keys) q.disabled = by < 0 ? n <= 1 : n >= most; for (const [o, c] of reads) o.textContent = c.read(n); }, reads = [];
+  const redraw = () => { title.textContent = named(a, n); for (const [q, by] of keys) q.disabled = by < 0 ? n <= 1 : n >= most; for (const [o, c] of reads) o.textContent = c.read(n); }, reads = [];
   for (const c of a.amount.columns) {
     const col = make('div', 'column'), value = make('output', 'much'), key = (sign, by) => { const q = make('button', 'step', sign); q.setAttribute('aria-label', `${sign} ${W[c.cap]}`); q.dataset.step = c.cap + sign; repeats(q, () => { n = clamp(n + by, 1, most); redraw(); }, AMOUNT_WAIT, AMOUNT_REPEAT); keys.push([q, by]); return q; };
     reads.push([value, c]); col.append(make('span', 'cap', W[c.cap]), key('+', c.size), value, key('-', -c.size)); columns.append(col);
